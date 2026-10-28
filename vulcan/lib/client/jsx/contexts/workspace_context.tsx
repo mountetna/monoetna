@@ -20,7 +20,7 @@ export function useWorkspace() {
   return {workflow, workspace, workspaceId, hasPendingEdits, complete};
 }
 
-export const WorkspaceContext = React.createContext({});
+export const WorkspaceContext = React.createContext({ state: {} });
 
 export const WorkspaceProvider = ({projectName, workspace, workflow, children}) => {
 
@@ -38,8 +38,10 @@ export const WorkspaceProvider = ({projectName, workspace, workflow, children}) 
     const workspaceDetails = await getWorkspace(projectName, workspace.workspace_id);
     setWorkspaceDetails(workspaceDetails);
 
-    const newConfig = await getConfig(projectName, workspace.workspace_id);
-    setConfig(newConfig);
+    if (workspaceDetails.last_config_id) {
+      const newConfig = await getConfig(projectName, workspace.workspace_id, workspaceDetails.last_config_id);
+      setConfig(newConfig);
+    }
 
     if (workspaceDetails.last_run_id) {
       const runStatus = await pullRunStatus( projectName, workspace.workspace_id, workspaceDetails.last_run_id )
@@ -48,7 +50,7 @@ export const WorkspaceProvider = ({projectName, workspace, workflow, children}) 
   }
 
   React.useEffect( () => {
-    loadWorkspace(workspace);
+    if (workspace) loadWorkspace(workspace);
   }, [workspace] );
 
   return <WorkspaceContext.Provider value={{
@@ -56,7 +58,6 @@ export const WorkspaceProvider = ({projectName, workspace, workflow, children}) 
       workspace,
       workflow,
       workspaceDetails,
-      dag,
       runStatus,
       file_contents: fileContents,
       isRunning

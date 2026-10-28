@@ -18,6 +18,7 @@ import Autocomplete from '@material-ui/lab/Autocomplete';
 import {pushLocation} from 'etna-js/actions/location_actions';
 import {useActionInvoker} from 'etna-js/hooks/useActionInvoker';
 import {WorkspaceMinimal} from '../../../api_types';
+import {createWorkspace} from '../../../contexts/api';
 import { VulcanContext } from '../../../contexts/vulcan_context';
 import { useAsyncCallback } from 'etna-js/utils/cancellable_helpers';
 import { VulcanState } from '../../../reducers/vulcan_reducer';
@@ -59,8 +60,7 @@ export default function WorkspaceCreateButtonModal({
   const invoke = useActionInvoker();
   const {
     showErrors,
-    showError,
-    createWorkspace
+    showError
   } = useContext(VulcanContext);
 
   const [workspaceName, setWorkspaceName] = useState('');

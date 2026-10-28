@@ -51,6 +51,10 @@ const modalStyles = {
 };
 
 const useStyles = makeStyles((theme) => ({
+  workflow_name: {
+    flex: '1 1 auto',
+    fontSize: '1.2em'
+  },
   title: {
     '&:last-child': {flex: '1 1 auto'}
   },
@@ -73,7 +77,7 @@ const WorkspaceBreadcrumb = ({editor}) => {
 
   return (
     <Breadcrumbs
-      className='session-workflow-name'
+      className={ classes.workflow_name }
       classes={{
         li: classes.title
       }}

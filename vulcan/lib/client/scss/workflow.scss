@@ -165,61 +165,69 @@
   color: red;
 }
 
-.session-manager {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
+.header-btn {
+  &.vignette {
+    color: goldenrod;
+  }
+  &.run {
+    &.disabled {
+      background: lightgray;
+    }
+    color: #9f2727;
+    background: goldenrod;
 
-  .session-header {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    border-bottom: 1px solid red;
-    flex: 0 0 40px;
-    margin-left: 10px;
-
-    .header-btn {
-      &.vignette {
-        color: goldenrod;
+    &.validation-errors {
+      background: repeating-linear-gradient(
+        45deg,
+        #ffaaaa,
+        #ecc4c4 10px,
+        #ffaaaa 10px,
+        #ecc4c4 20px
+      );
+      cursor: not-allowed;
+      &:hover {
+        opacity: 0.5;
       }
-      &.run {
-        &.disabled {
-          background: lightgray;
-        }
-        color: #9f2727;
+    }
+  }
+  &.save {
+    color: green;
+  }
+  &.copy {
+    color: green;
+  }
+  &.open {
+    color: dodgerblue;
+  }
+  &.reset {
+    color: dodgerblue;
+  }
+  &.edit-tags {
+    color: dodgerblue;
+  }
+  &.public-private {
+    color: dodgerblue;
+  }
+
+  &.disabled {
+    &:hover {
+      background: rgba(lightgray, 0.5);
+    }
+    color: grey;
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.session-input-feed {
+  flex: 0 0 500px;
+
+  .ui-controls {
+    .control-btn {
+      border: 1px solid lightgray;
+
+      &.confirm {
         background: goldenrod;
-
-        &.validation-errors {
-          background: repeating-linear-gradient(
-            45deg,
-            #ffaaaa,
-            #ecc4c4 10px,
-            #ffaaaa 10px,
-            #ecc4c4 20px
-          );
-          cursor: not-allowed;
-          &:hover {
-            opacity: 0.5;
-          }
-        }
-      }
-      &.save {
-        color: green;
-      }
-      &.copy {
-        color: green;
-      }
-      &.open {
-        color: dodgerblue;
-      }
-      &.reset {
-        color: dodgerblue;
-      }
-      &.edit-tags {
-        color: dodgerblue;
-      }
-      &.public-private {
-        color: dodgerblue;
       }
 
       &.disabled {
@@ -233,122 +241,89 @@
     }
   }
 
-  .session-feed-container {
-    display: flex;
-    height: calc(100% - 39px);
-
-    .session-input-feed,
-    .session-output-feed {
-      overflow-y: auto;
+  .step-user-input {
+    .step-name {
+      flex: 1 1 auto;
     }
 
-    .session-input-feed {
-      flex: 0 0 500px;
+    .view_item {
+      padding-right: 5px;
+      overflow: hidden;
+    }
 
-      .ui-controls {
-        .control-btn {
-          border: 1px solid lightgray;
-
-          &.confirm {
-            background: goldenrod;
-          }
-
-          &.disabled {
-            &:hover {
-              background: rgba(lightgray, 0.5);
-            }
-            color: grey;
-            opacity: 0.5;
-            cursor: not-allowed;
-          }
-        }
+    .item_view {
+      .input-help-children-wrapper {
+        width: 80%;
       }
 
-      .step-user-input {
-        .step-name {
-          flex: 1 1 auto;
+      .list_item {
+        border-bottom: 1px solid lightgray;
+        padding: 0.25rem;
+
+        &:last-child {
+          border-bottom: 0;
         }
 
-        .view_item {
-          padding-right: 5px;
-          overflow: hidden;
-        }
-
-        .item_view {
-          .input-help-children-wrapper {
-            width: 80%;
-          }
-
-          .list_item {
-            border-bottom: 1px solid lightgray;
-            padding: 0.25rem;
-
-            &:last-child {
-              border-bottom: 0;
-            }
-
-            .dd-header,
-            .dd-list {
-              width: 100%;
-            }
-
-            .dd-list {
-              position: static;
-            }
-          }
-
-          .checkbox-input-wrapper {
-            display: flex;
-            flex-direction: column;
-
-            .checkbox-input-option {
-              flex: 1;
-              padding: 0.25rem;
-            }
-          }
-        }
-      }
-
-      .step-error {
-        textarea {
-          resize: none;
+        .dd-header,
+        .dd-list {
           width: 100%;
-          font-size: large;
-          border: none;
-          overflow: auto;
         }
-        .text-wrapper {
-          border: 1px solid darkred;
-          padding: 1rem;
-          margin: 10px;
-        }
-      }
-    }
 
-    .session-output-feed {
-      flex: 2;
-      border-left: 1px solid lightgray;
-
-      .step-name {
-        font-size: 1.3rem;
-
-        .step-status-icon-wrapper {
-          margin-top: -5px;
+        .dd-list {
+          position: static;
         }
       }
 
-      .modebar-group {
-        svg {
-          width: 1.5em;
-          height: 1.5em;
+      .checkbox-input-wrapper {
+        display: flex;
+        flex-direction: column;
+
+        .checkbox-input-option {
+          flex: 1;
+          padding: 0.25rem;
         }
       }
     }
   }
-  .session-workflow-name {
-    flex: 1 1 auto;
-    font-size: 1.2em;
+
+  .step-error {
+    textarea {
+      resize: none;
+      width: 100%;
+      font-size: large;
+      border: none;
+      overflow: auto;
+    }
+    .text-wrapper {
+      border: 1px solid darkred;
+      padding: 1rem;
+      margin: 10px;
+    }
   }
+}
+
+.session-output-feed {
+  flex: 2;
+  border-left: 1px solid lightgray;
+
+  .step-name {
+    font-size: 1.3rem;
+
+    .step-status-icon-wrapper {
+      margin-top: -5px;
+    }
+  }
+
+  .modebar-group {
+    svg {
+      width: 1.5em;
+      height: 1.5em;
+    }
+  }
+}
+.session-input-feed,
+.session-output-feed {
+  overflow-y: auto;
 }
 
 .view_item {

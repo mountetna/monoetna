@@ -21,7 +21,6 @@ import {updateLocation} from 'etna-js/actions/location_actions';
 import RootView from 'etna-js/components/RootView';
 
 import {ModalDialogContainer} from 'etna-js/components/ModalDialogContainer';
-import {Notifications} from 'etna-js/components/Notifications';
 import ReactModal from 'react-modal';
 
 const ROUTES = [
@@ -90,7 +89,6 @@ class VulcanUI extends React.Component {
           <VulcanProvider params={params}>
             <ThemeProvider theme={theme}>
               <div id='ui-container'>
-                <Notifications />
                 <VulcanNav environment={environment} mode={mode} />
                 <Component key={key} {...params} />
               </div>

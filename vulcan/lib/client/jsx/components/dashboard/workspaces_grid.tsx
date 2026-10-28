@@ -21,6 +21,7 @@ import WorkspaceCard from './workspace_card';
 import Grid from '@material-ui/core/Grid';
 import { workflowByIdFromWorkflows } from '../../selectors/workflow_selectors';
 import { updateWorkflowsWorkspaces } from '../../actions/vulcan_actions';
+import {showErrors, getWorkspaces, updateWorkspace, deleteWorkspace} from '../../contexts/api';
 
 const useStyles = makeStyles((theme) => ({
   workspaces: {
@@ -44,10 +45,8 @@ export default function WorkspacesGrid({
   accessibleWorkspaces: WorkspaceMinimal[];
 }) {
   const {
-    showErrors,
-    updateWorkspace,
-    deleteWorkspace,
-    dispatch
+    loadWorkspaces,
+    showError
   } = useContext(VulcanContext);
 
   if (!accessibleWorkspaces) return null;
@@ -55,34 +54,8 @@ export default function WorkspacesGrid({
 
   const classes = useStyles();
 
-  // const handleOnCopy = useCallback(
-  //   (figure: VulcanFigureSession) => {
-  //     const copy = {
-  //       ...figure,
-  //       figure_id: null,
-  //       title: `${figure.title} - copy`,
-  //       tags: []
-  //     };
-  //     showErrors(
-  //       createFigure(project_name, copy).then((newFigure) => {
-  //         setAllFigureSessions([...allFigureSessions].concat([newFigure]));
-  //         setTags([]);
-  //         setSearchString(figure.title);
-  //       })
-  //     );
-  //   },
-  //   [
-  //     showErrors,
-  //     createFigure,
-  //     project_name,
-  //     allFigureSessions,
-  //     setTags,
-  //     setSearchString
-  //   ]
-  // );
-
   const handleOnRename = useCallback(
-    (workspace: WorkspaceMinimal) => {
+    async (workspace: WorkspaceMinimal) => {
       if (!workspace.workspace_id) return;
       const newTitle = prompt(
         'Please enter a new workspace title',
@@ -91,37 +64,42 @@ export default function WorkspacesGrid({
 
       if (!newTitle) return;
 
-      showErrors(
-        updateWorkspace(project_name, workspace.workspace_id, newTitle, undefined)
-        .then((updatedWorkspace) => {dispatch(updateWorkflowsWorkspaces())})
-      );
-      dispatch(updateWorkflowsWorkspaces());
+      try {
+        const update = await updateWorkspace(project_name, workspace.workspace_id, newTitle, undefined);
+
+        await loadWorkspaces();
+      } catch (e) {
+        showError(e);
+      }
     },
-    [showErrors, updateWorkspace, project_name, accessibleWorkspaces]
+    [ project_name ]
   );
 
   const handleOnRemove = useCallback(
-    (workspace: WorkspaceMinimal) => {
+    async (workspace: WorkspaceMinimal) => {
       if (!workspace.workspace_id) return;
       const doDelete = confirm(
         'This action will permanently delete this workspace and all of its files, a non-reversible action.'
       );
-      if (!doDelete) return
-      showErrors(deleteWorkspace(project_name, workspace.workspace_id))
-      .then(() => {dispatch(updateWorkflowsWorkspaces())});
+      if (!doDelete) return;
+
+      try {
+        await deleteWorkspace(project_name, workspace.workspace_id)
+
+        await loadWorkspaces();
+      } catch (e) {
+        showError(e)
+      }
     },
-    [dispatch, showErrors, deleteWorkspace, project_name, accessibleWorkspaces]
+    [ showErrors, deleteWorkspace, project_name, accessibleWorkspaces]
   );
 
-  const hasTag = useCallback(
-    (workspace: WorkspaceMinimal) => {
-      if (!tags || 0 === tags.length) return true;
-      if (!workspace.tags || 0 === workspace.tags.length) return false;
+  const hasTag = (workspace: WorkspaceMinimal, tags) => {
+    if (!tags || 0 === tags.length) return true;
+    if (!workspace.tags || 0 === workspace.tags.length) return false;
 
-      return (workspace.tags?.filter((t) => tags.includes(t)) || []).length > 0;
-    },
-    [tags]
-  );
+    return (workspace.tags?.filter((t) => tags.includes(t)) || []).length > 0;
+  }
 
   const matchesSearch = useCallback(
     (workspace: WorkspaceMinimal) => {
@@ -139,7 +117,7 @@ export default function WorkspacesGrid({
 
   useEffect(() => {
     let results = accessibleWorkspaces
-      .filter((workspace) => matchesSearch(workspace) && hasTag(workspace))
+      .filter((workspace) => matchesSearch(workspace) && hasTag(workspace, tags))
       .sort((a, b) => {
         if (null == a.workspace_id) return -1;
         if (null == b.workspace_id) return 1;
@@ -153,7 +131,7 @@ export default function WorkspacesGrid({
     } else {
       setFilteredWorkspaces([...results]);
     }
-  }, [accessibleWorkspaces, matchesSearch, hasTag, workflowId]);
+  }, [accessibleWorkspaces, matchesSearch, tags, workflowId]);
 
   return (
     <Grid className={classes.workspaces} container direction='row'>

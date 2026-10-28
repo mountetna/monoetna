@@ -3,6 +3,7 @@ import React, {useContext, useEffect, useState, useCallback} from 'react';
 import {connect} from 'react-redux';
 
 import {VulcanContext} from '../contexts/vulcan_context';
+import {WorkspaceContext} from '../contexts/workspace_context';
 import {hasRunningSteps} from '../selectors/workflow_selectors';
 import Nav from 'etna-js/components/Nav';
 import Link from 'etna-js/components/link';
@@ -127,10 +128,9 @@ const Halo = ({radius}) => {
 };
 
 function Logo() {
-  const {state} = useContext(VulcanContext);
-  const {workspace, status} = state;
+  const {state: { workspace, isRunning } } = useContext(WorkspaceContext);
 
-  let calculating = !!workspace ? state.isRunning : null;
+  let calculating = !!workspace ? isRunning : null;
 
   return (
     <div id='vulcan-logo'>
@@ -159,8 +159,7 @@ const ModeBar = ({mode, workspace}) => (
 );
 
 const VulcanNav = ({mode, user}) => {
-  let {state} = useContext(VulcanContext);
-  let {workspace} = state;
+  let {state: { workspace } } = useContext(VulcanContext);
 
   return (
     <Nav user={user} logo={Logo} app='vulcan'>

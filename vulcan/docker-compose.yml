@@ -89,8 +89,8 @@ x-base-etna-services:
     ports:
       - "2223:22"  # for ssh
     networks:
-      - default
-      - edge_net
+      default:
+      edge_net:
     volumes:
       # Note that if you make changes to /spec/fixtures/v2/snakemake-repo
       # you must remove the .git file in the c4_env container and re-run git-init.sh

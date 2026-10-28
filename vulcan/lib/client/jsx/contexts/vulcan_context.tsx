@@ -1,36 +1,57 @@
 import React, {createContext, useRef, useState, useCallback} from 'react';
-import VulcanReducer, {defaultVulcanState, VulcanState} from '../reducers/vulcan_reducer';
-import {VulcanAction} from '../actions/vulcan_actions';
-import {defaultSessionStorageHelpers, useLocalSessionStorage} from './session_storage';
 import {getWorkflows, getWorkspaces} from './api';
-import {defaultInputStateManagement, useInputStateManagement} from './input_state_management';
 import {useActionInvoker} from 'etna-js/hooks/useActionInvoker';
-import {defaultConfirmationHelpers, useConfirmation} from './confirmation';
-import { useWorkspacesWorkflowLoading } from './workspace_worksflow_loading';
+import {showMessages, dismissMessages} from 'etna-js/actions/message_actions';
 
-export const defaultContext = {
-  state: defaultVulcanState as VulcanState,
-};
-
-export type VulcanContextData = typeof defaultContext;
-export const VulcanContext = createContext(defaultContext);
+export const VulcanContext = createContext({});
 export type VulcanContext = typeof VulcanContext;
 export type ProviderProps = {
   params?: {},
   children: any
 };
 
-export const VulcanProvider = (props: ProviderProps & Partial<VulcanContextData>) => {
+export const VulcanProvider = (props: ProviderProps) => {
   const [ workflows, setWorkflows ] = useState([]);
   const [ workspaces, setWorkspaces ] = useState([]);
 
+  const invoke = useActionInvoker();
+
+  const showError = (e: any, dismissOld: boolean = false) => {
+    if (dismissOld) invoke(dismissMessages());
+    if (!(e instanceof Array)) {
+      e = [`${e}`];
+    }
+    console.error(e);
+    showMessages(e);
+  };
+
+  const showErrors = <T>(work: Promise<T>, additional: (e: any) => void = (e) => {}): Promise<T> => {
+    work.catch((e) => {
+      if (!(e instanceof Array)) {
+        e = [`${e}`];
+      }
+
+      console.error(e);
+      invoke(showMessages(e));
+      additional(e);
+    });
+
+    return work;
+  };
+
   const projectName = props.params.project_name;
+
+  const loadWorkspaces = async () => {
+    console.log("Getting "+projectName);
+    const { workspaces } = await getWorkspaces(projectName);
+    const { workflows } = await getWorkflows(projectName);
+    setWorkflows(workflows);
+    setWorkspaces(workspaces);
+  }
 
   React.useEffect(
     () => {
-      console.log("Getting "+projectName);
-      getWorkspaces(projectName).then(({workspaces}) => setWorkspaces(workspaces));
-      getWorkflows(projectName).then(({workflows}) => setWorkflows(workflows));
+      loadWorkspaces();
     }, [projectName]
   );
 
@@ -38,8 +59,11 @@ export const VulcanProvider = (props: ProviderProps & Partial<VulcanContextData>
     state: {
       projectName,
       workflows,
-      workspaces
-    }
+      workspaces,
+    },
+    loadWorkspaces,
+    showErrors,
+    showError
   }}>
     {props.children}
   </VulcanContext.Provider>);
