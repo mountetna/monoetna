@@ -18,25 +18,88 @@ import ChevronLeftIcon from '@material-ui/icons/ChevronLeft';
 
 const useStyles = makeStyles((theme) => ({
   steps: {
-    borderLeft: '1px solid gray'
+    borderLeft: '1px solid #ccc'
   },
   stepsOpen: {
-    width: '300px'
+    width: '500px'
   },
   stepsClosed: {
     width: '60px'
+  },
+  step: {
+    width: '100%',
+    border: '1px solid red',
+    height: '30px',
+    display: 'flex',
+    padding: '5px 10px',
+    background: '#f2eeee',
+    alignItems: 'center',
+    borderRadius: '2px',
+    position: 'relative',
+    boxShadow: '0 0 5px #ccc'
+  },
+  inputbox: {
+    position: 'absolute',
+    display: 'flex',
+    right: 5,
+    top: -5,
+    width: '100%',
+    justifyContent: 'flex-end'
+  },
+  outputbox: {
+    position: 'absolute',
+    display: 'flex',
+    right: 5,
+    bottom: 5,
+    width: '100%',
+    justifyContent: 'flex-end'
+  },
+  input: {
+    width: '10px',
+    height: '10px',
+    border: '1px solid black',
+    background: 'orange',
+    borderRadius: '50%',
+  },
+  output: {
+    position: 'absolute',
+    width: '10px',
+    height: '10px',
+    border: '1px solid black',
+    background: 'green',
+    borderRadius: '50%',
   }
 }));
 
-const Step = ({name}) => {
-  return <Grid sx={{ height: '60px' }}>
+const Step = ({name, files}) => {
+  const classes = useStyles();
+
+  return <div className={ classes.step }>
   {name}
-  </Grid>
+  {
+    files.inputs.length > 0 && <div className={ classes.inputbox}>
+      {
+        files.inputs.map(
+          input => <div key={input} className={ classes.input } title={ input }/>
+        )
+      }
+    </div>
+  }
+  {
+    files.outputs.length > 0 && <div className={ classes.outputbox}>
+      {
+        files.outputs.map(
+          output => <div key={output} className={ classes.output } title={ output }/>
+        )
+      }
+    </div>
+  }
+  </div>
 }
 
 export default function StepsList() {
   const [open, setOpen] = useState(true);
-  const {state: { file_contents, workspaceDetails, dag } } = useContext(WorkspaceContext);
+  const {state: { workspaceDetails } } = useContext(WorkspaceContext);
 
   const classes = useStyles();
 
@@ -44,16 +107,16 @@ export default function StepsList() {
     setOpen(!open);
   }
 
-  console.log({workspaceDetails, dag});
+  const stepFiles = useMemo(
+    () => {
+      if (!workspaceDetails.filegraph) return {};
+      return Object.fromEntries(
+        workspaceDetails.filegraph.map( r => [ r.rule, r ] )
+      );
+    }, [ workspaceDetails ]
+  );
 
-  const hasCompletedOutputs = useMemo(() => {
-    if (!workspaceDetails) return false;
-    return outputUIsWithInputsReady(workspaceDetails, file_contents).length > 0
-  }, [workspaceDetails, file_contents]);
-
-  //useEffect(() => {
-    //setOpen(!hasCompletedOutputs || state.isSyncing);
-  //}, [state.isSyncing, hasCompletedOutputs]);
+  console.log({stepFiles});
 
   if (!workspaceDetails || Object.keys(workspaceDetails).length == 0) return null;
 
@@ -62,11 +125,12 @@ export default function StepsList() {
       <StepIconName step={stepOfName(step, workspaceDetails.vulcan_config)}/>
     </div>
   )
+  console.log({workspaceDetails});
 
   return (
     <Grid className={ `${classes.steps} ${open ? classes.stepsOpen : classes.stepsClosed}` } >
       <Grid 
-        style={{ borderBottom: '1px solid gray' }}
+        style={{ borderBottom: '1px solid red' }}
         alignItems='center' container>
         <IconButton onClick={ () => setOpen(!open) }>
           { open ? <ChevronRightIcon/> : <ChevronLeftIcon/> }
@@ -76,7 +140,7 @@ export default function StepsList() {
       <List>
         {workspaceDetails.dag_flattened.map(
           stepName => <ListItem key={stepName}>
-            <Step name={stepName}/>
+            <Step name={stepName} files={stepFiles[stepName]}/>
           </ListItem>
         )}
       </List>

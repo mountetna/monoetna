@@ -1,6 +1,7 @@
 import React, {useContext, useEffect, useMemo} from 'react';
 
 import {VulcanContext} from '../../contexts/vulcan_context';
+import {WorkspaceContext} from '../../contexts/workspace_context';
 
 import ParamInputs from './drawers/param_user_inputs';
 import StepError from './drawers/step_error';
@@ -39,16 +40,18 @@ export const useInputFeedStyles = makeStyles((theme) => ({
 export default function InputFeed() {
   // Shows stream of Inputs,
   //   as the session object updates.
-  const {state} = useContext(VulcanContext);
-  const {workflow, workspace, status, update_files} = state;
+  const {state} = useContext(WorkspaceContext);
+  const {workflow, workspace: currentWorkspace, workspaceDetails, runStatus, update_files} = state;
 
-  if (!workflow.name || !workspace || !workspace.vulcan_config) return null;
+  if (!workflow.name || !currentWorkspace || !workspaceDetails.vulcan_config) return null;
 
-  let completed = completedStepNames(workspace, status).filter(
+  const workspace = { ...currentWorkspace, ...workspaceDetails };
+
+  let completed = completedStepNames(workspace, runStatus).filter(
     (step) => !!uiComponentOfStep(step, workspace.vulcan_config)
   );
-  let nextUiSteps = stepNamesOfStatus(['pending', 'upcoming'], workspace, status).filter((step) =>
-    pendingUIInputStepReady(step, status, workspace)
+  let nextUiSteps = stepNamesOfStatus(['pending', 'upcoming'], workspace, runStatus).filter((step) =>
+    pendingUIInputStepReady(step, runStatus, workspace)
   );
   const groupedSteps = groupUiSteps(completed.concat(nextUiSteps), workspace);
 
@@ -58,9 +61,9 @@ export default function InputFeed() {
       groupedSteps.map((s, index) => (
         <GroupedStepUI key={index} group={s} />
       ));
-  }, [update_files, status.file_contents])
+  }, [update_files, runStatus.file_contents])
 
-  let errorSteps = erroredStepNames(workspace, status).map((step) => stepOfName(step, workspace.vulcan_config));
+  let errorSteps = erroredStepNames(workspace, runStatus).map((step) => stepOfName(step, workspace.vulcan_config));
 
   return (
     <div className='session-input-feed'>
