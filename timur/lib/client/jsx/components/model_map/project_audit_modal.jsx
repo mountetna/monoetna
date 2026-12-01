@@ -99,6 +99,13 @@ const useStyles = makeStyles(() => ({
     lineHeight: 1.35,
     overflowWrap: 'anywhere'
   },
+  fraction: {
+    justifySelf: 'start',
+    color: '#555',
+    fontFamily: SANS,
+    fontSize: 'inherit',
+    fontVariantNumeric: 'tabular-nums'
+  },
   groupLabel: {
     margin: '8px 0 3px',
     color: '#333',
@@ -184,19 +191,24 @@ const Section = ({title, badges = [], scroll, children}) => {
   );
 };
 
-const Line = ({ok, mono, detail, children}) => {
+const Line = ({ok, mono, detail, fraction, children}) => {
   const classes = useStyles();
   const failed = ok === false;
+  const hasDetail = detail != null || fraction != null;
   return (
-    <li className={`${classes.row} ${detail == null ? '' : classes.rowWithDetail}`}>
+    <li className={`${classes.row} ${hasDetail ? classes.rowWithDetail : ''}`}>
       <span className={`${classes.mark} ${ok ? classes.pass : failed ? classes.fail : ''}`}>
         {ok ? '✓' : failed ? '✗' : '\u200b'}
       </span>
       <span className={`${classes.body} ${mono ? classes.mono : ''}`}>{children}</span>
-      {detail == null ? null : <span className={classes.detail}>{detail}</span>}
+      {detail != null && <span className={classes.detail}>{detail}</span>}
+      {detail == null && fraction != null && <span className={classes.fraction}>{fraction}</span>}
     </li>
   );
 };
+
+const fillFraction = (row) =>
+  row.present && row.filled != null && row.total != null ? `${row.filled}/${row.total}` : null;
 
 const TemplateMappings = ({audit, templateProject}) => {
   const classes = useStyles();
@@ -247,7 +259,7 @@ const RequiredColumns = ({audit}) => {
       badges={countBadges([['present', present, 'pass'], ['missing', missing, 'fail']])}
     >
       {rows.length ? rows.map((row) => (
-        <Line key={`${row.model}.${row.column}`} ok={row.present} mono>
+        <Line key={`${row.model}.${row.column}`} ok={row.present} mono fraction={fillFraction(row)}>
           {`${row.model}.${row.column}`}
         </Line>
       )) : (
@@ -357,11 +369,18 @@ const searchSubjectLine = (subjects, singleCell) => countLine(
   unavailableSubjectSearch(singleCell)
 );
 
+const rnaLine = (rna) => {
+  if (rna === undefined) return null;
+  if (rna === null) return 'RNA sc_seq records could not be counted because sc_seq has no subtype column';
+  return `${rna} sc_seq ${rna === 1 ? 'record is' : 'records are'} RNA`;
+};
+
 const scSeqCountLines = (scSeq, singleCell) => {
   const seq = scSeq || {};
   const missingPool = seq.total == null || seq.pool_linked == null ? null : seq.total - seq.pool_linked;
 
   return [
+    ['rna', rnaLine(seq.rna)],
     ['missing-pool', countLine(
       missingPool,
       'sc_seq record has no pool',

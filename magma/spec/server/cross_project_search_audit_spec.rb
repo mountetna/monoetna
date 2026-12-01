@@ -189,13 +189,39 @@ describe CrossProjectSearchAuditController do
     expect(report[:ontology_mismatches]).to eq([])
     expect(report[:required_column_results]).to include(
       { model: 'local_sample', template_model: 'sample', column: 'species', present: true },
-      { model: 'local_sample', template_model: 'sample', column: 'tissue', present: true }
+      { model: 'local_sample', template_model: 'sample', column: 'tissue', present: true, filled: 3, total: 4 }
     )
     expect(report[:ontology_valid_count]).to eq(2)
     expect(report[:ontology_value_results]).to eq([
       { model: 'local_sample', template_model: 'sample', column: 'tissue', value: 'PBMC', valid: false }
     ])
     expect(report[:missing_ontology_columns]).to eq([])
+  end
+
+  it 'counts how many records fill each present required column' do
+    add_template_attribute('sample', 'count', required_on_child_models: true)
+    add_template_attribute('sample', 'tissue', required_on_child_models: true)
+
+    add_child_model('local_sample', template_model_name: 'sample')
+    add_child_attribute('local_sample', 'species')
+    add_child_attribute('local_sample', 'count', type: 'integer')
+    table = Sequel[:audit_project][:local_samples]
+    Magma.instance.db.create_schema(:audit_project, if_not_exists: true)
+    Magma.instance.db.create_table(table) do
+      String :species
+      Integer :count
+    end
+    [['human', 1], ['', 2], [nil, nil], ['mouse', nil]].each do |species, count|
+      Magma.instance.db[table].insert(species: species, count: count)
+    end
+
+    report = audit_report
+
+    expect(report[:required_column_results]).to eq([
+      { model: 'local_sample', template_model: 'sample', column: 'count', present: true, filled: 2, total: 4 },
+      { model: 'local_sample', template_model: 'sample', column: 'species', present: true, filled: 2, total: 4 },
+      { model: 'local_sample', template_model: 'sample', column: 'tissue', present: false }
+    ])
   end
 
   it 'lists a missing required ontology column apart from validation mismatches' do
@@ -368,7 +394,7 @@ describe CrossProjectSearchAuditController do
       )
       expect(single_cell[:counts]).to eq(
         pools: { total: 2, depooled: nil },
-        sc_seq: { total: 2, pool_linked: nil, depooled: nil, missing_subject: 1 },
+        sc_seq: { total: 2, pool_linked: nil, depooled: nil, missing_subject: 1, rna: nil },
         subjects: nil
       )
     end
@@ -401,10 +427,27 @@ describe CrossProjectSearchAuditController do
         issues: [],
         counts: {
           pools: { total: 3, depooled: 2 },
-          sc_seq: { total: 6, pool_linked: 4, depooled: 3, missing_subject: 3 },
+          sc_seq: { total: 6, pool_linked: 4, depooled: 3, missing_subject: 3, rna: nil },
           subjects: 2
         }
       )
+    end
+
+    it 'counts sc_seq records with an RNA subtype' do
+      add_child_model('pool', template_model_name: 'sc_seq_pool')
+      add_child_foreign_key('tube', 'pool', 'link', 'pool')
+      add_child_attribute('tube', 'subtype')
+
+      add_child_table('patient', [])
+      add_child_table('specimen', [:patient_id])
+      add_child_table('pool', [])
+      add_child_table('tube', [:specimen_id, :pool_id])
+      Magma.instance.db.alter_table(Sequel[:audit_project][:tubes]) { add_column :subtype, String }
+      ['RNA', 'GEX', 'CITE', nil, 'RNA'].each do |subtype|
+        Magma.instance.db[Sequel[:audit_project][:tubes]].insert(subtype: subtype)
+      end
+
+      expect(single_cell_report[:counts][:sc_seq][:rna]).to eq(2)
     end
   end
 
@@ -461,7 +504,7 @@ describe CrossProjectSearchAuditController do
         issues: [],
         counts: {
           pools: { total: 2, depooled: 2 },
-          sc_seq: { total: 8, pool_linked: 6, depooled: 5, missing_subject: 4 },
+          sc_seq: { total: 8, pool_linked: 6, depooled: 5, missing_subject: 4, rna: nil },
           subjects: 2
         }
       )
