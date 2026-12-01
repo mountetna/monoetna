@@ -114,8 +114,8 @@ const CrossProjectSearchButton = ({canEdit}) => {
 
 const TimurNav = ({mode, user}) => {
   const classes = useStyles();
-  const superViewer = Boolean(user.permissions && isSuperViewer(user));
-  const superEditor = Boolean(user.permissions && isSuperEditor(user));
+  const superViewer = Boolean(user.permissions) && isSuperViewer(user);
+  const superEditor = Boolean(user.permissions) && isSuperEditor(user);
   const showModeBar = mode !== 'home';
 
   return (

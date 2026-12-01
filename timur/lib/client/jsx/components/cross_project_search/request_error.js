@@ -1,6 +1,6 @@
 import {json_error} from 'etna-js/utils/fetch';
 
-export const REQUEST_FAILED = 'Request failed';
+const REQUEST_FAILED = 'Request failed';
 
 const oneLine = (message) => {
   if (typeof message === 'string') return message || REQUEST_FAILED;

@@ -21,22 +21,22 @@ const inScope = (field, modalities, activeNames) => {
   return name != null && (activeNames || []).includes(name);
 };
 
-export const countFields = (fields) => fields.filter((field) => field.kind === COUNT);
+const countFields = (fields) => fields.filter((field) => field.kind === COUNT);
 
 // The derived Modality facet/column.
 export const MODALITY_ID = 'modality';
-export const MODALITY_LABEL = 'Modality';
+const MODALITY_LABEL = 'Modality';
 
 // Names of the modalities whose answer is a number > 0, in modality order.
 // answers[i] belongs to modalities[i]. null is not a match.
-export const projectModalities = (modalities, answers) => (
+const projectModalities = (modalities, answers) => (
   (modalities || [])
     .filter((modality, index) => isCount(answers[index]) && answers[index] > 0)
     .map((modality) => modality.name)
 );
 
 // Filter fields nested under one modality, in the given order.
-export const modalityFilterFields = (fields, modality) => (
+const modalityFilterFields = (fields, modality) => (
   (fields || []).filter((field) => field.kind !== COUNT && field.modalityId != null && field.modalityId === modality.id)
 );
 
@@ -59,20 +59,20 @@ export const activeModalities = (selected, fields, modalities) => {
 };
 
 // The Modality facet as a field-like object, first in the sidebar; [] when there are no modalities.
-export const modalityFacet = (modalities) => (
+const modalityFacet = (modalities) => (
   (modalities || []).length ? [{name: MODALITY_ID, label: MODALITY_LABEL, kind: FILTER}] : []
 );
 
 // Counts shown now: global ones always; modality ones when their modality is active.
-export const applicableCounts = (fields, modalities, activeNames = []) => (
+const applicableCounts = (fields, modalities, activeNames = []) => (
   countFields(fields).filter((field) => inScope(field, modalities, activeNames))
 );
 
-export const facetFields = (fields) => fields.filter((field) => field.kind !== COUNT);
+const facetFields = (fields) => fields.filter((field) => field.kind !== COUNT);
 
 // Filter columns shown now: global ones always; modality ones when their
 // modality is active (see activeModalities).
-export const applicableFilters = (fields, modalities, activeNames = []) => (
+const applicableFilters = (fields, modalities, activeNames = []) => (
   facetFields(fields).filter((field) => inScope(field, modalities, activeNames))
 );
 
@@ -89,7 +89,7 @@ const compareValues = (left, right) => (
 
 // The distinct values of a project for one field as sorted strings. Booleans
 // become 'true'/'false'; null and empty values are dropped; a number is never a value.
-export const projectValues = (project, name) => {
+const projectValues = (project, name) => {
   const raw = project.values ? project.values[name] : null;
   const list = Array.isArray(raw) ? raw : [raw];
   const texts = list
@@ -101,7 +101,7 @@ export const projectValues = (project, name) => {
 
 // Distinct values of one facet across all projects, each with the number of
 // projects that have it.
-export const facetOptions = (name, projects) => {
+const facetOptions = (name, projects) => {
   const counts = {};
   projects.forEach((project) => {
     projectValues(project, name).forEach((value) => {
@@ -117,7 +117,7 @@ export const facetOptions = (name, projects) => {
 // order, the project's values for that modality's nested filters when it has
 // any, else the modality's name when the project has the modality. Sorted
 // within a modality, duplicates dropped.
-export const modalityDetail = (project, fields, modalities) => {
+const modalityDetail = (project, fields, modalities) => {
   const has = projectValues(project, MODALITY_ID);
   const parts = [];
   (modalities || []).forEach((modality) => {
@@ -171,6 +171,17 @@ export const filterProjects = (projects, selected, group = []) => {
   ));
 };
 
+// Drops ticks for facets that no longer exist and for modalities that were removed.
+export const pruneSelected = (selected, fields, modalities) => {
+  const names = sidebarFacets(fields, modalities).map((facet) => facet.name).concat(modalityGroup(fields, modalities));
+  const modalityNames = (modalities || []).map((modality) => modality.name);
+  return Object.keys(selected).reduce((kept, name) => {
+    if (!names.includes(name)) return kept;
+    const values = name === MODALITY_ID ? selected[name].filter((value) => modalityNames.includes(value)) : selected[name];
+    return values.length ? {...kept, [name]: values} : kept;
+  }, {});
+};
+
 export const summaryText = (shown, total) => `${shown.length} of ${total.length} projects`;
 
 export const toggleValue = (selected, name, value) => {
@@ -195,7 +206,7 @@ export const tableColumns = (fields, modalities, activeNames = []) => (
 
 // Text of one cell. Counts are numbers, filters are their distinct values
 // joined by `separator`; anything missing or of the wrong shape is 'n/a'.
-export const cellValue = (project, column, separator = ', ') => {
+const cellValue = (project, column, separator = ', ') => {
   if (column.kind === PROJECT) return project.project_name;
   if (column.kind === FILTER) {
     const values = column.id === MODALITY_ID && project.modalityDetail
@@ -272,11 +283,11 @@ export const liveModalityOptions = (modalities, projects, selected, fields = [])
   }));
 };
 
-export const formatNumber = (number) => number.toLocaleString('en-US');
+const formatNumber = (number) => number.toLocaleString('en-US');
 
 // Sum of a count column over the given projects; null/n/a ignored.
 // Returns null when no project has a number.
-export const columnTotal = (projects, column) => {
+const columnTotal = (projects, column) => {
   const numbers = projects.map((project) => project.values[column.id]).filter(isCount);
   return numbers.length ? numbers.reduce((sum, number) => sum + number, 0) : null;
 };
@@ -293,20 +304,20 @@ export const totalsRow = (projects, columns) => (
 
 // ---- Column visibility. Order is never user-set: it always follows Position.
 
-export const HIDDEN_COLUMNS_KEY = 'timur/crossProjectSearch/hiddenColumns';
+const HIDDEN_COLUMNS_KEY = 'timur/crossProjectSearch/hiddenColumns';
 
 // The stored hidden-column text, or null.
-export const readHiddenColumns = (storage) => {
+export const readHiddenColumns = () => {
   try {
-    return (storage || window.localStorage).getItem(HIDDEN_COLUMNS_KEY);
+    return window.localStorage.getItem(HIDDEN_COLUMNS_KEY);
   } catch (e) {
     return null;
   }
 };
 
-export const writeHiddenColumns = (text, storage) => {
+export const writeHiddenColumns = (text) => {
   try {
-    (storage || window.localStorage).setItem(HIDDEN_COLUMNS_KEY, text);
+    window.localStorage.setItem(HIDDEN_COLUMNS_KEY, text);
   } catch (e) {
     // Storage may be unavailable (private mode, quota); the choice then lasts for the session only.
   }

@@ -15,6 +15,7 @@ import {
   TYPES,
   TYPE_HELP,
   countPill,
+  emptyForm,
   emptyModalityForm,
   fieldGroups,
   formBody,
@@ -22,7 +23,6 @@ import {
   formFromRow,
   modalityFormBody,
   modalityFormFromRow,
-  newFieldForm,
   queryText,
   showUnderOptions
 } from './field_form';
@@ -174,7 +174,7 @@ const FieldList = ({fieldRows, modalities, error, canEdit, onAdd, onEdit, onDele
   );
 };
 
-const FieldsAdmin = ({fieldRows, modalities, canEdit = false, onChange}) => {
+const FieldsAdmin = ({fieldRows, modalityRows, canEdit = false, onChange}) => {
   const classes = useStyles();
   const [tab, setTab] = useState('modalities');
   const [form, setForm] = useState(null);
@@ -256,7 +256,7 @@ const FieldsAdmin = ({fieldRows, modalities, canEdit = false, onChange}) => {
             InputProps={{className: classes.queryInput}}
           />
           <TextField select label='Show under' value={form.modalityId} onChange={(e) => setForm({...form, modalityId: e.target.value})}>
-            {showUnderOptions(modalities).map((option) => (
+            {showUnderOptions(modalityRows).map((option) => (
               <MenuItem key={option.value || 'global'} value={option.value}>{option.label}</MenuItem>
             ))}
           </TextField>
@@ -281,7 +281,7 @@ const FieldsAdmin = ({fieldRows, modalities, canEdit = false, onChange}) => {
       </Tabs>
       {tab === 'modalities' ? (
         <ModalityList
-          modalities={modalities}
+          modalities={modalityRows}
           error={error}
           canEdit={canEdit}
           onAdd={() => { setError(null); setForm({...emptyModalityForm(), target: 'modality'}); }}
@@ -291,10 +291,10 @@ const FieldsAdmin = ({fieldRows, modalities, canEdit = false, onChange}) => {
       ) : (
         <FieldList
           fieldRows={fieldRows}
-          modalities={modalities}
+          modalities={modalityRows}
           error={error}
           canEdit={canEdit}
-          onAdd={() => { setError(null); setForm({...newFieldForm(null), target: 'field'}); }}
+          onAdd={() => { setError(null); setForm({...emptyForm(), target: 'field'}); }}
           onEdit={(row) => { setError(null); setForm({...formFromRow(row), target: 'field'}); }}
           onDelete={removeField}
         />

@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useState} from 'react';
 
 import Button from '@material-ui/core/Button';
 import Checkbox from '@material-ui/core/Checkbox';
@@ -39,6 +39,7 @@ import {
   toggleableColumns,
   visibleColumns,
   filterProjects,
+  pruneSelected,
   summaryText,
   liveFacetOptions,
   totalsRow,
@@ -223,12 +224,6 @@ const SearchView = ({data, selected, setSelected}) => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [hiddenRaw, setHiddenRaw] = useState(() => readHiddenColumns());
   const [colsAnchor, setColsAnchor] = useState(null);
-  const tableWrapRef = useRef(null);
-
-  // Always start with the Project column in view.
-  useEffect(() => {
-    if (tableWrapRef.current) tableWrapRef.current.scrollLeft = 0;
-  }, [data]);
 
   const fields = (data && data.fields) || [];
   const projects = (data && data.projects) || [];
@@ -236,7 +231,6 @@ const SearchView = ({data, selected, setSelected}) => {
   const facets = sidebarFacets(fields, modalities);
   const group = modalityGroup(fields, modalities);
 
-  // A few dozen projects: cheap enough to derive on every render.
   const options = facets.reduce((all, facet) => ({
     ...all,
     [facet.name]: facet.name === MODALITY_ID
@@ -348,7 +342,7 @@ const SearchView = ({data, selected, setSelected}) => {
                 <div className={classes.colsHint}>Order follows Position (edit in Fields view).</div>
               </Popover>
             </div>
-            <div className={classes.tableWrap} ref={tableWrapRef}>
+            <div className={classes.tableWrap}>
               <table className={classes.table}>
                 <thead>
                   <tr>
@@ -412,7 +406,9 @@ const CrossProjectSearchModal = ({open, canEdit = false, onClose}) => {
         const fields = normalizeFields(fieldRows);
         const modalities = normalizeModalities(modalityRows);
         const base = {fieldRows, modalityRows, fields, modalities, projects: []};
-        if (!cancelled) setData(base);
+        if (cancelled) return null;
+        setData(base);
+        setSelected((current) => pruneSelected(current, fields, modalities));
         if (fields.length === 0 && modalities.length === 0) return null;
         const queries = fields.map((field) => field.query).concat(modalities.map((modality) => modality.query));
         return json_post(magmaPath('cross_project_search/query'), {queries}).then(({projects}) => {
@@ -447,7 +443,7 @@ const CrossProjectSearchModal = ({open, canEdit = false, onClose}) => {
           {data && (
             <FieldsAdmin
               fieldRows={data.fieldRows}
-              modalities={data.modalityRows}
+              modalityRows={data.modalityRows}
               canEdit={canEdit}
               onChange={() => setVersion((current) => current + 1)}
             />

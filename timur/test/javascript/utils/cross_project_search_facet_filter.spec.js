@@ -4,29 +4,18 @@ import {
   liveFacetOptions,
   totalsRow,
   buildProjects,
-  countFields,
-  facetFields,
-  facetOptions,
   filterProjects,
-  projectValues,
   summaryText,
   tableColumns,
-  projectModalities,
-  modalityFacet,
   liveModalityOptions,
-  applicableFilters,
   activeModalities,
-  modalityDetail,
-  modalityFilterFields,
   modalityGroup,
   sidebarFacets,
-  applicableCounts,
   tableRows,
   toggleValue,
   parseHiddenColumns,
   readHiddenColumns,
   writeHiddenColumns,
-  HIDDEN_COLUMNS_KEY,
   toggleHidden,
   toggleableColumns,
   visibleColumns
@@ -62,43 +51,6 @@ describe('buildProjects', () => {
 
   it('treats a missing result as null', () => {
     expect(buildProjects(fields, [], {short: [1]})[0].values.species).toBeNull();
-  });
-});
-
-describe('facetFields and countFields', () => {
-  it('split fields by kind', () => {
-    expect(facetFields(fields).map((field) => field.name)).toEqual(['species', 'tissue', 'completed', 'funding']);
-    expect(countFields(fields).map((field) => field.name)).toEqual(['subjects', 'samples']);
-  });
-});
-
-describe('projectValues', () => {
-  it('lists strings, booleans as true/false and list members, sorted; never null or numbers', () => {
-    expect(projectValues(projects[0], 'species')).toEqual(['Homo sapiens', 'Mus musculus']);
-    expect(projectValues({values: {x: ['b', 'A', 'c']}}, 'x')).toEqual(['A', 'b', 'c']);
-    expect(projectValues(projects[0], 'completed')).toEqual(['false']);
-    expect(projectValues(projects[2], 'completed')).toEqual(['true']);
-    expect(projectValues(projects[2], 'funding')).toEqual([]);
-    expect(projectValues(projects[0], 'subjects')).toEqual([]);
-    expect(projectValues({values: {x: [null, '', 'a', 'a']}}, 'x')).toEqual(['a']);
-  });
-});
-
-describe('facetOptions', () => {
-  it('counts projects per distinct value and never lists null', () => {
-    expect(facetOptions('tissue', projects)).toEqual([
-      {value: 'blood', count: 2},
-      {value: 'gill', count: 1}
-    ]);
-    expect(facetOptions('completed', projects)).toEqual([
-      {value: 'false', count: 1},
-      {value: 'true', count: 1}
-    ]);
-    expect(facetOptions('funding', projects)).toEqual([{value: 'NIH, "R01"', count: 1}]);
-  });
-
-  it('gives a number field no options', () => {
-    expect(facetOptions('subjects', projects)).toEqual([]);
   });
 });
 
@@ -174,7 +126,7 @@ describe('kind mismatch', () => {
 
   it('shows n/a for a count that is not a number or a filter that is a number', () => {
     expect(tableRows(odd, tableColumns(mismatched, []))).toEqual([['p', 'n/a', 'n/a'], ['q', 'v', 'n/a']]);
-    expect(facetOptions('f', odd)).toEqual([{value: 'v', count: 1}]);
+    expect(liveFacetOptions('f', odd, {})).toEqual([{value: 'v', count: 1}]);
   });
 });
 
@@ -207,6 +159,15 @@ describe('liveFacetOptions', () => {
       {value: 'blood', count: 2},
       {value: 'gill', count: 1}
     ]);
+  });
+
+  it('lists booleans as true/false and never null or numbers', () => {
+    expect(liveFacetOptions('completed', projects, {})).toEqual([
+      {value: 'false', count: 1},
+      {value: 'true', count: 1}
+    ]);
+    expect(liveFacetOptions('funding', projects, {})).toEqual([{value: 'NIH, "R01"', count: 1}]);
+    expect(liveFacetOptions('subjects', projects, {})).toEqual([]);
   });
 
   it('is AND across the other facets', () => {
@@ -252,19 +213,20 @@ describe('column visibility', () => {
   });
 
   it('reads and writes the stored text', () => {
-    const memory = (items) => ({
-      items,
-      getItem: (key) => (key in items ? items[key] : null),
-      setItem: (key, value) => { items[key] = value; }
-    });
-    expect(readHiddenColumns(memory({[HIDDEN_COLUMNS_KEY]: '["species"]'}))).toEqual('["species"]');
-    expect(readHiddenColumns(memory({}))).toBeNull();
-    expect(readHiddenColumns({getItem: () => { throw new Error('denied'); }})).toBeNull();
+    window.localStorage.clear();
+    expect(readHiddenColumns()).toBeNull();
+    writeHiddenColumns('["samples"]');
+    expect(readHiddenColumns()).toEqual('["samples"]');
+    window.localStorage.clear();
+  });
 
-    const store = memory({});
-    writeHiddenColumns('["samples"]', store);
-    expect(store.items).toEqual({[HIDDEN_COLUMNS_KEY]: '["samples"]'});
-    expect(() => writeHiddenColumns('[]', {setItem: () => { throw new Error('full'); }})).not.toThrow();
+  it('survives unavailable storage', () => {
+    const getItem = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
+    const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    expect(readHiddenColumns()).toBeNull();
+    expect(() => writeHiddenColumns('[]')).not.toThrow();
+    getItem.mockRestore();
+    setItem.mockRestore();
   });
 
   it('toggles an id in and out', () => {
@@ -302,14 +264,11 @@ describe('modality (derived from the model count)', () => {
 
   it('derives modalities from the answers: a number > 0 only', () => {
     expect(aprojects.map((p) => p.values.modality)).toEqual([['single cell'], [], ['single cell', 'bulk']]);
-    expect(projectModalities(modalities, [0, null, 'x'])).toEqual([]);
-    expect(projectModalities(modalities, [1, 0, 3])).toEqual(['single cell', 'spatial']);
   });
 
   it('has no Modality facet or column without modalities', () => {
     const noModalities = buildProjects(afields, [], aresults);
     expect(noModalities[0].values.modality).toBeUndefined();
-    expect(modalityFacet([])).toEqual([]);
     expect(tableColumns(afields, []).map((c) => c.label)).toEqual(['Project', 'Species', 'All subjects']);
   });
 
@@ -330,7 +289,6 @@ describe('modality (derived from the model count)', () => {
   it('shows Modality after Project and only applicable counts', () => {
     expect(tableColumns(afields, modalities).map((c) => c.label)).toEqual(['Project', 'Modality', 'Species', 'All subjects']);
     expect(tableColumns(afields, modalities, ['bulk']).map((c) => c.label)).toEqual(['Project', 'Modality', 'Species', 'All subjects', 'Bulk samples']);
-    expect(applicableCounts(afields, modalities, ['single cell', 'bulk']).map((f) => f.name)).toEqual(['all', 'sc', 'scs', 'bk']);
     const columns = tableColumns(afields, modalities, ['single cell']);
     expect(tableRows(aprojects, columns)[2]).toEqual(['c', 'single cell, bulk', 'mouse', '2', '0', '4']);
     expect(tableRows(aprojects, columns)[1][1]).toEqual('n/a');
@@ -365,8 +323,6 @@ describe('filters nested in the Modality facet', () => {
 
   it('takes the nested filters out of the sidebar and into the Modality group', () => {
     expect(sidebarFacets(tfields, modalities).map((f) => f.name)).toEqual(['modality', 'sp']);
-    expect(modalityFilterFields(tfields, modalities[0]).map((f) => f.name)).toEqual(['sub']);
-    expect(modalityFilterFields(tfields, modalities[1])).toEqual([]);
     expect(group).toEqual(['modality', 'sub']);
     expect(modalityGroup(tfields, [])).toEqual([]);
   });
@@ -416,7 +372,6 @@ describe('filters nested in the Modality facet', () => {
     expect(labels(tableColumns(tfields, modalities, activeModalities({}, tfields, modalities)))).toEqual(['Project', 'Modality', 'Species']);
     expect(labels(tableColumns(tfields, modalities, activeModalities({sub: ['ATAC']}, tfields, modalities))))
       .toEqual(['Project', 'Modality', 'Species', 'Subtype', 'Pools']);
-    expect(applicableFilters(tfields, modalities, ['bulk']).map((f) => f.name)).toEqual(['sp']);
   });
 
   it('shows the most specific modality: nested values, else the modality name', () => {
@@ -426,7 +381,6 @@ describe('filters nested in the Modality facet', () => {
     expect(csvRows(tprojects, columns)[0][3]).toEqual('CITE; RNA');
     expect(tableRows(tprojects, columns)[2]).toEqual(['c', 'bulk', 'mouse', 'n/a', '0']);
     expect(csvRows(tprojects, columns)[3][1]).toEqual('RNA; bulk');
-    expect(modalityDetail({values: {modality: [], sub: null}}, tfields, modalities)).toEqual([]);
     expect(tableRows([{project_name: 'e', values: {modality: []}, modalityDetail: []}], columns.slice(0, 2))).toEqual([['e', 'n/a']]);
   });
 });

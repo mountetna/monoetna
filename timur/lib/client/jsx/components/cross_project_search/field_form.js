@@ -1,30 +1,7 @@
 // Pure helpers for the Fields admin view and for turning server rows into
-// search fields. No React, no fetching.
-//
-// Modalities come from GET /cross_project_search/modalities:
-//   {id, name, model, position, updated_at}
-// A project has a modality when a count of `model` is a number > 0. That
-// presence query is derived here and is never stored.
-//
-// Fields come from GET /cross_project_search/fields:
-//   {id, label, query, kind, modality_id, modality, position, updated_at}
-// kind is 'count' or 'filter'. modality_id null is global.
+// search fields. Rows arrive from Magma already in position order.
 
 import {COUNT, FILTER} from './facet_filter';
-
-const byPosition = (items) => (
-  items.map((item, index) => ({item, index}))
-    .sort((a, b) => {
-      const pa = typeof a.item.position === 'number' ? a.item.position : null;
-      const pb = typeof b.item.position === 'number' ? b.item.position : null;
-      if (pa !== null && pb !== null && pa !== pb) return pa - pb;
-      return a.index - b.index;
-    })
-    .map((entry) => entry.item)
-);
-
-// ["<model>", "::count"] from whatever model string the row has.
-export const presenceQuery = (model) => [model, '::count'];
 
 // Server field rows become the {name, label, query, kind, modalityId} fields
 // the search logic uses.
@@ -38,28 +15,27 @@ export const normalizeFields = (rows) => (
   }))
 );
 
-// Server modality rows become {id, name, model, position, query}. `query` is
-// the derived presence query, sent in the same batch as the field queries.
+// Server modality rows become {id, name, query}. A project has a modality when
+// a count of its model is a number > 0; `query` is that derived presence query,
+// sent in the same batch as the field queries.
 export const normalizeModalities = (rows) => (
-  byPosition(rows || []).map((row) => ({
+  (rows || []).map((row) => ({
     id: row.id,
     name: row.name,
-    model: row.model,
-    position: row.position,
-    query: presenceQuery(row.model)
+    query: [row.model, '::count']
   }))
 );
 
-// The Fields list, in position order: Global, then one group per modality.
+// The Fields list: Global, then one group per modality.
 // A field whose modality is missing is shown under Global so it can be edited.
 export const fieldGroups = (fieldRows, modalities) => {
   const fields = fieldRows || [];
-  const mods = byPosition(modalities || []);
+  const mods = modalities || [];
   const ids = mods.map((modality) => modality.id);
   const modalityOf = (row) => (
     row.modality_id != null && ids.includes(row.modality_id) ? row.modality_id : null
   );
-  const under = (id) => byPosition(fields.filter((row) => modalityOf(row) === id));
+  const under = (id) => fields.filter((row) => modalityOf(row) === id);
   return [{key: 'global', title: 'Global', rows: under(null)}]
     .concat(mods.map((modality) => ({
       key: `modality-${modality.id}`,
@@ -75,21 +51,11 @@ export const queryText = (query) => JSON.stringify(query);
 // The text area holds JSON. Valid JSON is sent as the parsed value (the server
 // checks it is a proper query); anything else is sent as the raw text so the
 // server answers with its own message.
-export const parseQueryText = (text) => {
+const parseQueryText = (text) => {
   try {
     return JSON.parse(text);
   } catch (e) {
     return text;
-  }
-};
-
-// null when the text is valid JSON, otherwise a message for the form.
-export const queryTextError = (text) => {
-  try {
-    JSON.parse(text);
-    return null;
-  } catch (e) {
-    return `Query is not valid JSON: ${e.message}`;
   }
 };
 
@@ -99,12 +65,6 @@ export const TYPES = [
 ];
 
 export const emptyForm = () => ({id: null, kind: COUNT, label: '', queryText: '[]', modalityId: '', position: ''});
-
-// A new field form. modalityId null/'' is Global.
-export const newFieldForm = (modalityId) => ({
-  ...emptyForm(),
-  modalityId: modalityId == null ? '' : String(modalityId)
-});
 
 export const TYPE_HELP = {
   [COUNT]: 'Must end with ::count. Example: ["<model>","::count"]',
@@ -130,7 +90,7 @@ export const formBody = (form) => {
     modality_id: String(form.modalityId || '') === '' ? null : Number(form.modalityId)
   };
   const position = String(form.position).trim();
-  if (position !== '') body.position = /^-?\d+$/.test(position) ? Number(position) : position;
+  if (position !== '') body.position = Number(position);
   return body;
 };
 
@@ -151,13 +111,19 @@ export const modalityFormBody = (form) => ({
 // Options of the Show under select: Global, then every modality by name.
 export const showUnderOptions = (modalities) => (
   [{value: '', label: 'Global'}].concat(
-    byPosition(modalities || []).map((modality) => ({value: String(modality.id), label: modality.name}))
+    (modalities || []).map((modality) => ({value: String(modality.id), label: modality.name}))
   )
 );
 
 // "1 field", "9 fields" — the small pill beside a group header.
-export const countPill = (count, noun, plural) => `${count} ${count === 1 ? noun : (plural || `${noun}s`)}`;
+export const countPill = (count, noun) => `${count} ${count === 1 ? noun : `${noun}s`}`;
 
-// Local check before sending: valid JSON. null when fine.
-export const formError = (form) => queryTextError(form.queryText);
-
+// Local check before sending: null when the query text is valid JSON, otherwise a message for the form.
+export const formError = (form) => {
+  try {
+    JSON.parse(form.queryText);
+    return null;
+  } catch (e) {
+    return `Query is not valid JSON: ${e.message}`;
+  }
+};
