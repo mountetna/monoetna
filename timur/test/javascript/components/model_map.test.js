@@ -116,7 +116,7 @@ describe('ModelMap for model with no records', () => {
             {model: 'cup', template_model: null}
           ],
           required_column_results: [
-            {model: 'labor', template_model: 'labor', column: 'name', present: true},
+            {model: 'labor', template_model: 'labor', column: 'name', present: true, filled: 50, total: 100},
             {model: 'labor', template_model: 'labor', column: 'species', present: false}
           ],
           ontology_value_results: [
@@ -149,7 +149,7 @@ describe('ModelMap for model with no records', () => {
             issues: ['tube has no link attribute to pool'],
             counts: {
               pools: {total: 4, depooled: 3},
-              sc_seq: {total: 6, pool_linked: 5, depooled: 3, missing_subject: 2},
+              sc_seq: {total: 6, pool_linked: 5, depooled: 3, missing_subject: 2, rna: 4},
               subjects: 2
             }
           }
@@ -174,6 +174,8 @@ describe('ModelMap for model with no records', () => {
     fireEvent.click(screen.getByText('Run audit'));
 
     expect(await screen.findByText('labor → coprojects_template.labor')).toBeTruthy();
+    expect(screen.getByText('50/100')).toBeTruthy();
+    expect(screen.getByText('4 sc_seq records are RNA')).toBeTruthy();
     const dialog = within(screen.getByRole('dialog'));
     expect(dialog.getByText('Project audit')).toBeTruthy();
     expect(dialog.queryByText('Needs attention')).toBeNull();
@@ -479,7 +481,7 @@ describe('ModelMap for model with no records', () => {
             issues: [],
             counts: {
               pools: {total: 10, depooled: null},
-              sc_seq: {total: 200, pool_linked: 12, depooled: null, missing_subject: null},
+              sc_seq: {total: 200, pool_linked: 12, depooled: null, missing_subject: null, rna: null},
               subjects: null
             }
           }
@@ -507,6 +509,7 @@ describe('ModelMap for model with no records', () => {
     const dialog = within(screen.getByRole('dialog'));
     expect(dialog.getByText('Subjects in search could not be counted because the subject relationship does not match')).toBeTruthy();
     expect(dialog.getByText('188 sc_seq records have no pool')).toBeTruthy();
+    expect(dialog.getByText('RNA sc_seq records could not be counted because sc_seq has no subtype column')).toBeTruthy();
     expect(dialog.getByText('sc_seq records with no subject could not be counted because the subject relationship does not match')).toBeTruthy();
     expect(dialog.queryByText('not available')).toBeNull();
   });

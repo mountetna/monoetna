@@ -1,5 +1,7 @@
 class Magma
   class TemplateMappingAuditor
+    STRING_TYPES = %w[string identifier].freeze
+
     def initialize(mapping)
       @mapping = mapping
       @template_project = mapping.template_project
@@ -77,13 +79,42 @@ class Magma
 
     def required_column_results(project_name, model)
       columns = child_columns(project_name, model)
+      present = required_attributes(model).filter_map { |attribute| columns[attribute[:attribute_name]] }
+      fills = fill_counts(model, present)
 
       required_attributes(model).map do |attribute|
-        model_mapping(model).merge(
-          column: attribute[:attribute_name],
-          present: columns.key?(attribute[:attribute_name])
-        )
+        name = attribute[:attribute_name]
+        model_mapping(model).
+          merge(column: name, present: columns.key?(name)).
+          merge(fills.fetch(name, {}))
       end
+    end
+
+    # Counts rows with a non-null value in each column, treating empty strings as unfilled.
+    # Columns that have no backing table column (e.g. child or collection) are skipped.
+    def fill_counts(model, attributes)
+      table_name = @mapping.table_name(model[:model_name])
+      return {} unless @mapping.db.table_exists?(table_name)
+
+      table = @mapping.db[table_name]
+      table_columns = table.columns
+      countable = attributes.select { |attribute| table_columns.include?(column_symbol(attribute)) }
+      return {} if countable.empty?
+
+      selects = countable.each_with_index.map do |attribute, index|
+        column = column_symbol(attribute)
+        value = STRING_TYPES.include?(attribute[:type]) ? Sequel.function(:nullif, column, '') : column
+        Sequel.function(:count, value).as(:"c#{index}")
+      end
+      row = table.select(Sequel.function(:count, Sequel.lit('*')).as(:total), *selects).first
+
+      countable.each_with_index.to_h do |attribute, index|
+        [attribute[:attribute_name], { filled: row[:"c#{index}"].to_i, total: row[:total].to_i }]
+      end
+    end
+
+    def column_symbol(attribute)
+      (attribute[:column_name] || attribute[:attribute_name]).to_sym
     end
 
     def ontology_value_results(project_name, model)
