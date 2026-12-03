@@ -27,7 +27,7 @@ import {PickBucket} from 'etna-js/components/metis_exploration';
 
 import {Script, Job} from '../polyphemus';
 import AddModel from './add-model';
-import { AttributeName, ColumnMap, DefaultItem, FileMatch, FolderPath, TableFormat, useMetisFormStyles, BlankTable, ValuesToIgnore } from './metis-form-components';
+import { AttributeName, ColumnMap, DefaultItem, FileMatch, FolderPath, TableFormat, useFormComponentStyles, BlankTable, ValuesToIgnore } from './form-components';
 
 const SCRIPT_TYPES = [ 'file', 'file_collection', 'data_frame' ];
 
@@ -76,7 +76,7 @@ const MetisScript = ({
   projectName: string;
   bucketName: string;
 }) => {
-  const classes = useMetisFormStyles();
+  const classes = useFormComponentStyles();
   const {type} = script;
 
   const handleUpdate = useCallback(
@@ -189,7 +189,7 @@ const ModelRow = ({
   children: React.ReactNode;
   title?: string;
 }) => {
-  const classes = useMetisFormStyles();
+  const classes = useFormComponentStyles();
   return (
     <Grid className={classes.model_row} spacing={1} item container>
       <Tooltip arrow title={title || ''}>
@@ -227,7 +227,7 @@ const MetisModel = ({
   bucketName: string;
   update: (modelConfig: Model | undefined) => void;
 }) => {
-  const classes = useMetisFormStyles();
+  const classes = useFormComponentStyles();
   const {scripts} = config;
   const [pageSize, setPageSize] = useState(100);
 
@@ -336,7 +336,7 @@ const MetisForm = ({
   job: Job | undefined;
   update: (config: Config) => void;
 }) => {
-  const classes = useMetisFormStyles();
+  const classes = useFormComponentStyles();
 
   const {setSchema} = useContext(SchemaContext);
 

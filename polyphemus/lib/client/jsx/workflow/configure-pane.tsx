@@ -18,6 +18,7 @@ import WorkflowPane, {WorkflowPaneHeader} from './workflow-pane';
 import RedcapForm from './redcap-form';
 import MetisForm from './metis-form';
 import IngestionForm from './ingestion-form';
+import BulkAttributeForm from './bulk-attribute-form';
 import RevisionHistory from 'etna-js/components/revision-history';
 import {json_get} from 'etna-js/utils/fetch';
 import {formatTime} from './run-state';
@@ -41,7 +42,8 @@ const FORMS: {
 } = {
   redcap: RedcapForm,
   metis: MetisForm,
-  ingestion: IngestionForm
+  ingestion: IngestionForm,
+  "bulk attribute": BulkAttributeForm,
 };
 
 const ConfigurePane = ({
