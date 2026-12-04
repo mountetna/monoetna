@@ -8,38 +8,36 @@ class Polyphemus
                   "$schema": "http://json-schema.org/draft-07/schema#",
                   title: "Bulk Attribute Loader",
                   description: "This loader bulk loads values into attributes.",
-                  definitions: [
-                    {
-                      bulk_attribute_model: {
-                        type: "object",
-                        properties: {
-                          scripts: {
-                            type: "array",
-                            items: {
-                              oneOf: [
-                                { "$ref": "#/definitions/bulk_attribute_script" }
-                              ]
-                            }
+                  definitions: {
+                    bulk_attribute_model: {
+                      type: "object",
+                      properties: {
+                        scripts: {
+                          type: "array",
+                          items: {
+                            oneOf: [
+                              { "$ref": "#/definitions/bulk_attribute_script" }
+                            ]
                           }
-                        },
-                        additionalProperties: false
+                        }
                       },
-                      bulk_attribute_script: {
-                        type: "object",
-                        properties: {
-                          attribute_name: {
-                            type: "string",
-                          },
-                          identifier_match: {
-                            type: "string",
-                          },
-                          value: {
-                            type: "string",
-                          }
+                      additionalProperties: false
+                    },
+                    bulk_attribute_script: {
+                      type: "object",
+                      properties: {
+                        attribute_name: {
+                          type: "string",
+                        },
+                        identifier_match: {
+                          type: "string",
+                        },
+                        value: {
+                          type: "string",
                         }
                       }
                     }
-                  ],
+                  },
                   type: "object",
                   properties: {
                     models: {

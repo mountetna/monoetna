@@ -114,7 +114,7 @@ export const IdentifierMatch = ({value,update,projectName,modelName,script,class
   return <Grid item container>
     <Grid item xs={10}>
       <TextField
-        placeholder='Regex, e.g. SCG|SCC'
+        placeholder='Regex, e.g. (SCG|SCC)\d+$'
         fullWidth
         value={value}
         onChange={

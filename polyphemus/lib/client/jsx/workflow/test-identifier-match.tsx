@@ -1,5 +1,5 @@
 import {json_post,json_error} from 'etna-js/utils/fetch';
-import { getDocuments } from 'etna-js/api/magma_api';
+import { getAnswer, getDocuments } from 'etna-js/api/magma_api';
 import { MetisFile, Script } from '../polyphemus';
 import Typography from '@material-ui/core/Typography';
 import Dialog from '@material-ui/core/Dialog';
@@ -50,21 +50,14 @@ const TestIdentifierMatch = ({projectName,modelName,script,className}:{
   const classes = useStyles();
   const {identifier_match, attribute_name} = script
 
-  console.log({script})
-
   const testMatch = useCallback(() => {
     const regex = new RegExp(identifier_match);
-    getDocuments({
-      project_name: projectName,
-      model_name: modelName,
-      record_names: 'all',
-      attribute_names: attribute_name ? [attribute_name] : 'identifier',
-    }, fetch).then(
+    getAnswer(
+      {query: [modelName, ["::identifier", "::matches", identifier_match], "::all", attribute_name ? attribute_name : '::identifier']}
+    ).then(
       (ret) => {
         setIdentifiers(Object.fromEntries(
-          Object.entries(ret.models[modelName].documents)
-          .filter(([id]) => (identifier_match!='' ? regex.test(id) : true))
-          .map(([id, atts]) => [id, attribute_name in atts ? atts[attribute_name] : ''])
+          ret['answer'].map((id_att: [string, any]) => [id_att[0], (attribute_name==null || id_att[1]==null ? '' : id_att[1])])
         ))
       }
     ).catch(

@@ -58,8 +58,6 @@ const BulkAttributeScript = ({
     [update]
   );
   const {schema} = useContext(SchemaContext);
-  console.log({schema});
-  console.log(schema['definitions'][0])
 
   useEffect(() => {
     if (Object.keys(script).length==0) {
@@ -72,7 +70,7 @@ const BulkAttributeScript = ({
     }
   }, [])
 
-  const all_fields = Object.keys(schema?.definitions?.[0]['bulk_attribute_script']?.properties || {});
+  const all_fields = Object.keys(schema?.definitions?.bulk_attribute_script?.properties || {});
 
   return (
     <Grid className={classes.script} container direction='column'>
