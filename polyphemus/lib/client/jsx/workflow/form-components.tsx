@@ -15,8 +15,10 @@ import SelectAttribute from '../select-attribute';
 import TestFileMatch from './test-file-match';
 import SelectAttributes from '../select-attributes';
 import {MagmaContext} from 'etna-js/contexts/magma-context';
+import TestIdentifierMatch from './test-identifier-match';
 
-export const useMetisFormStyles = makeStyles((theme: Theme) => ({
+
+export const useFormComponentStyles = makeStyles((theme: Theme) => ({
   form: {
     height: 'calc(100vh - 375px)',
     flexWrap: 'nowrap'
@@ -108,6 +110,22 @@ export const DefaultItem = ({value, update}:ScriptItem) => <TextField
   onChange={ e => update(e.target.value as string) }
 />;
 
+export const IdentifierMatch = ({value,update,projectName,modelName,script,classes}:ScriptItem) =>  {
+  return <Grid item container>
+    <Grid item xs={10}>
+      <TextField
+        placeholder='Regex, e.g. (SCG|SCC)\d+$'
+        fullWidth
+        value={value}
+        onChange={
+          (e: React.ChangeEvent<HTMLInputElement>) => update(e.target.value)
+        }
+      />
+    </Grid>
+    {<TestIdentifierMatch className={classes.test} projectName={projectName} modelName={modelName} script={script}/>}
+  </Grid>;
+}
+
 export const FileMatch = ({value,update,projectName,bucketName,script,classes}:ScriptItem) =>  {
   return <Grid item container>
     <Grid item xs={3}>
@@ -139,7 +157,7 @@ export const AttributeName = ({type,value,update,modelName}:ScriptItem) => <Sele
   value={value}
   update={update}
   modelName={modelName}
-  filter={ (a:any) => a.attribute_type == type }
+  filter={ (a:any) => (Array.isArray(type) ? type.includes(a.attribute_type) : a.attribute_type == type) }
 />;
 
 export const TableFormat = ({value,update}:ScriptItem) => <Select displayEmpty value={value} onChange={e => update(e.target.value)}>
