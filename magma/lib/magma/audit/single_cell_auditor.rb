@@ -6,6 +6,7 @@ class Magma
     # sc_seq must parent to biospecimen. biospecimen may reach subject through other models.
     SINGLE_CELL_HIERARCHY = %w[subject biospecimen sc_seq].freeze
     SINGLE_CELL_POOL = 'sc_seq_pool'
+    RNA_SUBTYPE = 'RNA'
 
     def initialize(mapping)
       @mapping = mapping
@@ -56,7 +57,8 @@ class Magma
             total: sc_seq_table.count,
             pool_linked: linked&.count,
             depooled: depooled&.count,
-            missing_subject: missing_subject
+            missing_subject: missing_subject,
+            rna: rna_count(sc_seq, sc_seq_table)
           },
           subjects: depooled && depooled_subject_count(pool_link, subject_path)
         }
@@ -84,6 +86,17 @@ class Magma
       return if upward.nil? || upward.empty?
 
       [{ model: sc_seq, column: sc_seq_parent[:column_name] }] + upward
+    end
+
+    # Nil when sc_seq has no subtype attribute or the table has no subtype column.
+    def rna_count(sc_seq, sc_seq_table)
+      attribute = @mapping.project_attributes(sc_seq)['subtype']
+      return unless attribute
+
+      column = (attribute[:column_name] || attribute[:attribute_name]).to_sym
+      return unless sc_seq_table.columns.include?(column)
+
+      sc_seq_table.where(column => RNA_SUBTYPE).count
     end
 
     def depooled_subject_count(pool_link, subject_path)
