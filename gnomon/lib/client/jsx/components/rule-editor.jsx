@@ -17,6 +17,8 @@ import Tooltip from '@material-ui/core/Tooltip';
 import IconButton from '@material-ui/core/IconButton';
 import HistoryIcon from '@material-ui/icons/HistoryRounded';
 import AddIcon from '@material-ui/icons/Add';
+import BuildIcon from '@material-ui/icons/Build';
+import DeleteForeverIcon from '@material-ui/icons/DeleteForever';
 import CodeIcon from '@material-ui/icons/Code';
 import AutorenewIcon from '@material-ui/icons/Autorenew';
 
@@ -24,6 +26,7 @@ import Card from '@material-ui/core/Card';
 import CardActionArea from '@material-ui/core/CardActionArea';
 import CardActions from '@material-ui/core/CardActions';
 import CardContent from '@material-ui/core/CardContent';
+import CardHeader from '@material-ui/core/CardHeader';
 
 import ProjectHeader from 'etna-js/components/project-header';
 import RevisionHistory from 'etna-js/components/revision-history';
@@ -152,7 +155,10 @@ const useStyles = makeStyles((theme) => ({
   },
   rule_editor: {
     margin: '10px',
-    border: '1px solid #ccc'
+    overflow: 'hidden',
+    border: '1px solid #ccc',
+    display: 'flex',
+    flexDirection: 'column'
   },
   value: {
   },
@@ -220,22 +226,43 @@ const TokenValue = ({name,value,dispatch, token}) => {
       }
     }
     className={`${classes.value} ${classes.strikeout}`} container>
-    <Grid item xs={2}>{name}</Grid>
-    <Grid item xs={10}>{value}</Grid>
+    <Grid item xs={4}>{name}</Grid>
+    <Grid item xs={8} style={{ color: '#888' }} >{value}</Grid>
   </Grid>;
 };
+
+const RuleItem = ({name}) => {
+  let [ background, border ] = [ '#ffe3ad', '2px solid gold' ];
+  if (name == '.n') {
+    background = '#85ff85';
+    border = '2px solid #00d900';
+  } else if (name[0] == ".") {
+    background = '#fcc';
+    border = '2px solid #c88';
+  } else if (name == 'SEP') {
+    background ='#ccc';
+    border = '2px solid #888';
+  }
+  return <span style={{
+    padding: '2px',
+    marginRight: '4px',
+    borderRadius: '4px',
+    background,
+    border,
+  }}>{name}</span>
+}
 
 const Token = ({token, dispatch}) => {
   const classes = useStyles();
 
   return <Grid container className={classes.token}>
-    <Grid item container direction='column' xs={2}>
+    <Grid item container direction='column' xs={3}>
       <Grid className={classes.strikeout} onClick={
         () => dispatch({type: 'REMOVE_TOKEN', name: token.name })
-      } item>{token.name}</Grid>
+      } item><RuleItem name={token.name} type='token'/></Grid>
       <Grid item><Typography color='secondary'>{token.label}</Typography></Grid>
     </Grid>
-    <Grid item xs={10}>
+    <Grid item xs={9}>
       {
         Object.keys(token.values).map(
           name => <TokenValue key={name} name={name} value={token.values[name]} dispatch={dispatch} token={token}/>
@@ -257,39 +284,61 @@ const Token = ({token, dispatch}) => {
   </Grid>;
 };
 
+const OverlayButtons = ({modify, remove}) => {
+  return <Grid>
+    <IconButton onClick={ modify } size="small">
+      <BuildIcon fontSize="small"/>
+    </IconButton>
+    <IconButton onClick={ remove } size="small">
+      <DeleteForeverIcon fontSize="small"/>
+    </IconButton>
+  </Grid>
+}
+
 const Rule = ({name, rule, dispatch}) => {
   const classes = useStyles();
 
   return <Grid onClick={ () => dispatch({ type: 'REMOVE_RULE', name }) }
     container className={`${classes.rule} ${classes.strikeout}`}>
-    <Grid item xs={2}>{ name }</Grid>
-    <Grid item xs={10}>{ rule }</Grid>
+    <Grid item xs={3}>{ name }</Grid>
+    <Grid item>{ rule.split(/\s/).map( rule_item => <RuleItem name={rule_item}/>)}</Grid>
+    <OverlayButtons/>
   </Grid>;
 };
 
-const RuleEditorPane = ({type, update, mask, mask2, desc, placeholders, children}) => {
+const RuleEditorPane = ({type, update, mask, mask2, desc, size='auto', placeholders, header, children}) => {
   const classes = useStyles();
 
-  return <Card className={ classes.rule_editor } elevation={0}>
-    <CardContent>
-      <Typography gutterBottom variant='h5' component='h2'>
-        {capitalize(type)+'s'}
-      </Typography>
-      { children }
-    </CardContent>
-    <CardActions>
-      <AddDialog
-        buttonClass={classes.noprint}
-        title={`Add a ${capitalize(type)}`}
-        content={desc}
-        buttonText={ `ADD ${type.toUpperCase()}` }
-        update={ update }
-        mask={ mask }
-        mask2={ mask2 }
-        placeholders={ placeholders }
-      />
-    </CardActions>
-  </Card>;
+  return <Grid className={ classes.rule_editor } style={{ flex: `1 1 ${size}`}} >
+    <Card elevation={0} style={{ display: 'flex', height: '100%', flexDirection: 'column' }}>
+      <CardHeader title={capitalize(type)+'s'}/>
+      <CardContent style={{ overflow: 'hidden', flex: '1 1 auto', display: 'flex', flexDirection: 'column' }}>
+        { header && <Grid container className={classes.header}>
+            {
+              header.map(
+                (heading,i) => <Grid key={heading} xs={ i == header.length-1 ? undefined: 3 } item>{heading}</Grid>
+              )
+            }
+          </Grid>
+        }
+        <Grid style={{ overflow: 'auto' }}>
+        { children }
+        </Grid>
+      </CardContent>
+      <CardActions>
+        <AddDialog
+          buttonClass={classes.noprint}
+          title={`Add a ${capitalize(type)}`}
+          content={desc}
+          buttonText={ `ADD ${type.toUpperCase()}` }
+          update={ update }
+          mask={ mask }
+          mask2={ mask2 }
+          placeholders={ placeholders }
+        />
+      </CardActions>
+    </Card>
+  </Grid>;
 };
 
 const RuleEditor = ({project_name}) => {
@@ -351,7 +400,7 @@ const RuleEditor = ({project_name}) => {
     }, [ editedState, savedState ]
   );
 
-  return <Grid>
+  return <Grid style={{ height: 'calc(100% - 61px)', overflow: 'hidden' }}>
     <ProjectHeader project_name={project_name} className={classes.header}>
       <Grid container className={classes.buttons} alignContent='flex-start' justifyContent='flex-start'>
       <Grid item className={classes.buttons} container alignContent='flex-start' justifyContent='flex-start'>
@@ -432,60 +481,57 @@ const RuleEditor = ({project_name}) => {
         Loading
       </> : 
       showJson ? (<RuleScript script={editedScript} update={setEditedScript}/>) :
-      <>
-        <RuleEditorPane type='token'
-          desc='Enter a token name and a label.'
-          update={ (name, label) => dispatch({ type: 'ADD_TOKEN', token: { name, label, values: {} } }) }
-          mask={ upcase }
-          placeholders={['TOKEN_NAME', 'Token label']}>
-          <Grid container className={classes.header}>
-            <Grid item xs={2}>Name</Grid>
-            <Grid item xs={10} container style={{ width: 'auto' }}>
-              <Grid item xs={2}>Value</Grid>
-              <Grid item xs={2}>Description</Grid>
-            </Grid>
-          </Grid>
-          {
-            Object.keys(editedState.tokens).map(
-              name => <Token key={name} token={editedState.tokens[name]} dispatch={dispatch}/>
-            )
-          }
-        </RuleEditorPane>
-        <RuleEditorPane type='synonym'
-          desc='Add a pair of synonyms.'
-          update={ (name1,name2) => dispatch({ type: 'ADD_SYNONYM_SET', set: [ name1, name2 ]}) }
-          mask={ upcase }
-          mask2={ upcase }
-          placeholders={['TOKEN_NAME1', 'TOKEN_NAME2']}>
-          {
-            editedState.synonyms?.map(
-              (synonym_set,i) => <Synonym key={i} pos={i} set={synonym_set} dispatch={dispatch}/>
-            )
-          }
-        </RuleEditorPane>
-        <RuleEditorPane
-          type='rule'
-          desc={
-            <>
-              A <b>rule</b> is a sequence of space-separated token or rule names.
-              <br/>
-              Enter a name and a new rule.
-            </>
-          }
-          update={ (name, rule) => dispatch({ type: 'ADD_RULE', name, rule }) }
-          mask={ v => v.replace(/[^A-Za-z0-9_]/g, '').toLowerCase() }
-          placeholders={['rule_name', 'Rule']}>
-            <Grid container className={classes.header}>
-              <Grid item xs={2}>Label</Grid>
-              <Grid item xs={10}>Rule</Grid>
-            </Grid>
+      <Grid container direction='row' style={{ overflow: 'hidden', height: 'calc(100% - 49px)' }}>
+        <Grid item container direction='column' style={{ flex: '1 1 auto', width: 'auto', height: '100%'}}>
+          <RuleEditorPane
+            type='rule'
+            header={[ 'Label', 'Rule' ]}
+            desc={
+              <>
+                A <b>rule</b> is a sequence of space-separated token or rule names.
+                <br/>
+                Enter a name and a new rule.
+              </>
+            }
+            update={ (name, rule) => dispatch({ type: 'ADD_RULE', name, rule }) }
+            mask={ v => v.replace(/[^A-Za-z0-9_]/g, '').toLowerCase() }
+            placeholders={['rule_name', 'Rule']}>
+              {
+                Object.keys(editedState.rules).map(
+                  name => <Rule key={name} name={name} rule={editedState.rules[name]} dispatch={dispatch}/>
+                )
+              }
+          </RuleEditorPane>
+        </Grid>
+        <Grid item container direction='column' style={{ width: 'auto', height: '100%', flex: '1 1 auto', flexWrap: 'nowrap' }}>
+          <RuleEditorPane type='token'
+            desc='Enter a token name and a label.'
+            update={ (name, label) => dispatch({ type: 'ADD_TOKEN', token: { name, label, values: {} } }) }
+            mask={ upcase }
+            header={[ 'Name', 'Value', 'Description' ]}
+            size='66%'
+            placeholders={['TOKEN_NAME', 'Token label']}>
             {
-              Object.keys(editedState.rules).map(
-                name => <Rule key={name} name={name} rule={editedState.rules[name]} dispatch={dispatch}/>
+              Object.keys(editedState.tokens).map(
+                name => <Token key={name} token={editedState.tokens[name]} dispatch={dispatch}/>
               )
             }
-        </RuleEditorPane>
-      </>
+          </RuleEditorPane>
+          <RuleEditorPane type='synonym'
+            desc='Add a pair of synonyms.'
+            update={ (name1,name2) => dispatch({ type: 'ADD_SYNONYM_SET', set: [ name1, name2 ]}) }
+            mask={ upcase }
+            mask2={ upcase }
+            size='33%'
+            placeholders={['TOKEN_NAME1', 'TOKEN_NAME2']}>
+            {
+              editedState.synonyms?.map(
+                (synonym_set,i) => <Synonym key={i} pos={i} set={synonym_set} dispatch={dispatch}/>
+              )
+            }
+          </RuleEditorPane>
+        </Grid>
+      </Grid>
     }
   </Grid>;
 };
