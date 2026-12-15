@@ -257,6 +257,19 @@ const Synonym = ({set, pos, dispatch}) => {
   </Grid>;
 };
 
+const OverlayButtons = ({modify, remove}) => {
+  const classes = useStyles();
+  return <Grid className={ classes.overlay_buttons } style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translate(0,-50%)' }}>
+    <IconButton onClick={ modify } size="small">
+      <EditIcon fontSize="small"/>
+    </IconButton>
+    <IconButton onClick={ remove } size="small">
+      <ClearIcon fontSize="small"/>
+    </IconButton>
+  </Grid>
+}
+
+
 const TokenValue = ({value,description,dispatch, token}) => {
   const [ open, setOpen ] = useState(false);
   const classes = useStyles();
@@ -339,18 +352,18 @@ const tokenStyles = {
 
 const useTokenStyles = makeStyles((theme) => tokenStyles);
 
-export const RuleItem = ({name, onClick}) => {
+export const RuleItem = ({name, onClick, className=''}) => {
   const classes = useTokenStyles();
 
-  let className = classes.token;
+  let tokenClass = classes.token;
   if (name == '.n') {
-    className = classes.counter;
+    tokenClass = classes.counter;
   } else if (name[0] == ".") {
-    className = classes.rule;
+    tokenClass = classes.rule;
   } else if (name == 'SEP') {
-    className = classes.sep;
+    tokenClass = classes.sep;
   }
-  return <span onClick={onClick} className={ `${ classes.rule_item } ${ className }` } >{name}</span>
+  return <span onClick={onClick} className={ `${ classes.rule_item } ${ tokenClass } ${ className }` } >{name}</span>
 }
 
 const Token = ({token, dispatch}) => {
@@ -400,75 +413,32 @@ const Token = ({token, dispatch}) => {
   </Grid>;
 };
 
-const OverlayButtons = ({modify, remove}) => {
-  const classes = useStyles();
-  return <Grid className={ classes.overlay_buttons } style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translate(0,-50%)' }}>
-    <IconButton onClick={ modify } size="small">
-      <EditIcon fontSize="small"/>
-    </IconButton>
-    <IconButton onClick={ remove } size="small">
-      <ClearIcon fontSize="small"/>
-    </IconButton>
-  </Grid>
+const generate = (rule, state, prev=[]) => {
+  const tokens = rule.split(/\s/);
+
+  const results = tokens.map( token => {
+    if (token == '.n') return [1,2,3][Math.floor(Math.random() * 3)];
+    if (token[0] == '.') {
+      const parentRule = token.slice(1);
+      if (!(parentRule in state.rules)) {
+        throw new Error(`Bad parent rule ${parentRule}!`);
+      }
+      if (prev.includes(parentRule)) {
+        throw new Error(`Circular rules detected!`);
+      }
+      return generate(state.rules[parentRule], state, [ ...prev, parentRule]);
+    }
+    if (!(token in state.tokens)) {
+      throw new Error(`No such token ${token}${ prev.length > 0 ? `in rule ${prev[prev.length-1]}` : ''}`);
+    }
+    const values = Object.keys(state.tokens[token].values)
+    return values[Math.floor(Math.random() * values.length)];
+  });
+
+  const result = results.join('')
+
+  return result;
 }
-
-const Rule = ({name, rule, dispatch, state}) => {
-  const classes = useStyles();
-
-  const [ open, setOpen ] = React.useState(false);
-
-  return <Grid container className={`${classes.rule} ${classes.overlay}`}>
-    <Grid item xs={3}>{ name }</Grid>
-    <Grid item>{ rule.split(/\s/).map( (rule_item,i) => <RuleItem key={i} name={rule_item}/>)}</Grid>
-    <OverlayButtons remove={ () => dispatch({ type: 'REMOVE_RULE', name }) }
-      modify={ () => setOpen(true) }
-    />
-    <RuleBuilder
-      open={open}
-      setOpen={setOpen}
-      initialValues={[ name, rule ]}
-      update={ (name, rule) => dispatch({ type: 'ADD_RULE', name, rule }) }
-      state={state}/>
-  </Grid>;
-};
-
-const RuleEditorPane = ({type, update, mask, mask2, desc, size='auto', placeholders, header, children, dialog}) => {
-  const classes = useStyles();
-
-  return <Grid className={ classes.rule_editor } style={{ flex: `1 1 ${size}`}} >
-    <Card elevation={0} style={{ display: 'flex', height: '100%', flexDirection: 'column' }}>
-      <CardHeader title={capitalize(type)+'s'}/>
-      <CardContent style={{ padding: '0px 16px', overflow: 'hidden', flex: '1 1 auto', display: 'flex', flexDirection: 'column' }}>
-        { header && <Grid container className={classes.header}>
-            {
-              header.map(
-                (heading,i) => <Grid key={heading} xs={ i == header.length-1 ? undefined: 3 } item>{heading}</Grid>
-              )
-            }
-          </Grid>
-        }
-        <Grid style={{ overflow: 'auto' }}>
-        { children }
-        </Grid>
-      </CardContent>
-      <CardActions style={{ borderTop: '1px solid #eee' }}>
-        { dialog || <AddDialogButton
-            buttonClass={classes.noprint}
-            buttonText={ `ADD ${type.toUpperCase()}` }>
-            <AddDialog
-              title={`Add a ${capitalize(type)}`}
-              content={desc}
-              update={ update }
-              mask={ mask }
-              mask2={ mask2 }
-              placeholders={ placeholders }
-            />
-          </AddDialogButton>
-        }
-      </CardActions>
-    </Card>
-  </Grid>;
-};
 
 const AddTokenButton = ({type,desc,title,items,disabled,update}) => {
   const classes = useTokenStyles();
@@ -510,37 +480,13 @@ const AddTokenButton = ({type,desc,title,items,disabled,update}) => {
   );
 }
 
-const generate = (rule, state, prev=[]) => {
-  const tokens = rule.split(/\s/);
-
-  const results = tokens.map( token => {
-    if (token == '.n') return [1,2,3][Math.floor(Math.random() * 3)];
-    if (token[0] == '.') {
-      const parentRule = token.slice(1);
-      if (!(parentRule in state.rules)) {
-        throw new Error(`Bad parent rule ${parentRule}!`);
-      }
-      if (prev.includes(parentRule)) {
-        throw new Error(`Circular rules detected!`);
-      }
-      return generate(state.rules[parentRule], state, [ ...prev, parentRule]);
-    }
-    if (!(token in state.tokens)) {
-      throw new Error(`No such token ${token}${ prev.length > 0 ? `in rule ${prev[prev.length-1]}` : ''}`);
-    }
-    const values = Object.keys(state.tokens[token].values)
-    return values[Math.floor(Math.random() * values.length)];
-  });
-
-  const result = results.join('')
-
-  return result;
-}
 
 const RuleBuilder = ({state, update, open, setOpen, initialValues=['','']}) => {
   const [ ruleName, setRuleName ] = useState(initialValues[0]);
   const [ rule, setRule ] = useState(initialValues[1].split(/\s/));
   const [ testResults, setTestResults ] = useState('');
+
+  const classes = useStyles();
 
   const handleCancel = () => {
     setOpen(false);
@@ -606,6 +552,7 @@ const RuleBuilder = ({state, update, open, setOpen, initialValues=['','']}) => {
         { rule.length == 0 ? <Typography style={{color:'gray'}}>No rule</Typography> : rule.map(
           (rule_item,i) => <RuleItem
             key={i} name={rule_item}
+            className={ i == rule.length - 1 ? classes.strikeout : '' }
             onClick={ i == rule.length - 1 ? () => setRule( rule => rule.slice(0,-1) ) : undefined }
           />
         ) }
@@ -626,6 +573,65 @@ const RuleBuilder = ({state, update, open, setOpen, initialValues=['','']}) => {
   </Dialog>
 };
 
+
+
+const Rule = ({name, rule, dispatch, state}) => {
+  const classes = useStyles();
+
+  const [ open, setOpen ] = React.useState(false);
+
+  return <Grid container className={`${classes.rule} ${classes.overlay}`}>
+    <Grid item xs={3}>{ name }</Grid>
+    <Grid item>{ rule.split(/\s/).map( (rule_item,i) => <RuleItem key={i} name={rule_item}/>)}</Grid>
+    <OverlayButtons remove={ () => dispatch({ type: 'REMOVE_RULE', name }) }
+      modify={ () => setOpen(true) }
+    />
+    <RuleBuilder
+      open={open}
+      setOpen={setOpen}
+      initialValues={[ name, rule ]}
+      update={ (name, rule) => dispatch({ type: 'ADD_RULE', name, rule }) }
+      state={state}/>
+  </Grid>;
+};
+
+const RuleEditorPane = ({type, update, mask, mask2, desc, size='auto', placeholders, header, children, dialog}) => {
+  const classes = useStyles();
+
+  return <Grid className={ classes.rule_editor } style={{ flex: `1 1 ${size}`}} >
+    <Card elevation={0} style={{ display: 'flex', height: '100%', flexDirection: 'column' }}>
+      <CardHeader title={capitalize(type)+'s'}/>
+      <CardContent style={{ padding: '0px 16px', overflow: 'hidden', flex: '1 1 auto', display: 'flex', flexDirection: 'column' }}>
+        { header && <Grid container className={classes.header}>
+            {
+              header.map(
+                (heading,i) => <Grid key={heading} xs={ i == header.length-1 ? undefined: 3 } item>{heading}</Grid>
+              )
+            }
+          </Grid>
+        }
+        <Grid style={{ overflow: 'auto' }}>
+        { children }
+        </Grid>
+      </CardContent>
+      <CardActions style={{ borderTop: '1px solid #eee' }}>
+        { dialog || <AddDialogButton
+            buttonClass={classes.noprint}
+            buttonText={ `ADD ${type.toUpperCase()}` }>
+            <AddDialog
+              title={`Add a ${capitalize(type)}`}
+              content={desc}
+              update={ update }
+              mask={ mask }
+              mask2={ mask2 }
+              placeholders={ placeholders }
+            />
+          </AddDialogButton>
+        }
+      </CardActions>
+    </Card>
+  </Grid>;
+};
 
 const RuleEditor = ({project_name}) => {
   const classes = useStyles();
