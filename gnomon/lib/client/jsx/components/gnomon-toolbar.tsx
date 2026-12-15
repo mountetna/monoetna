@@ -14,7 +14,7 @@ import PlaylistAddIcon from '@material-ui/icons/PlaylistAdd';
 import { json_get } from 'etna-js/utils/fetch';
 import { magmaPath } from 'etna-js/api/magma_api';
 
-import { MagmaRules } from './utils/rules';
+import { MagmaRules } from '../utils/rules';
 
 const useStyles = makeStyles((theme) => ({
   main: {
@@ -26,7 +26,7 @@ const GnomonToolbar = ({ project_name }:{ project_name: string }) => {
   const classes = useStyles();
 
   const [rules, setRules] = useState<string[] | null>(null);
-  const [anchorEl, setAnchorEl] = React.useState(null);
+  const [anchorEl, setAnchorEl] = React.useState<HTMLElement | null>(null);
 
   const onSelectRule = useCallback(rule => {
     setAnchorEl(null);
