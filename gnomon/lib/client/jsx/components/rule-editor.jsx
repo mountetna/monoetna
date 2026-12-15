@@ -4,21 +4,28 @@ import { json_get, json_post } from 'etna-js/utils/fetch';
 import { capitalize, jsonFormat } from 'etna-js/utils/format';
 import { magmaPath } from 'etna-js/api/magma_api';
 
+import {makeStyles, withStyles} from '@material-ui/core/styles';
 import Typography from '@material-ui/core/Typography';
-import {makeStyles} from '@material-ui/core/styles';
 import Grid from '@material-ui/core/Grid';
 import Button from '@material-ui/core/Button';
 import Paper from '@material-ui/core/Paper';
 import TextField from '@material-ui/core/TextField';
 import FormControl from '@material-ui/core/FormControl';
 import Select from '@material-ui/core/Select';
+import Dialog from '@material-ui/core/Dialog';
+import DialogActions from '@material-ui/core/DialogActions';
+import DialogContent from '@material-ui/core/DialogContent';
+import DialogContentText from '@material-ui/core/DialogContentText';
+import DialogTitle from '@material-ui/core/DialogTitle';
+import Menu from '@material-ui/core/Menu';
 import MenuItem from '@material-ui/core/MenuItem';
 import Tooltip from '@material-ui/core/Tooltip';
 import IconButton from '@material-ui/core/IconButton';
+
 import HistoryIcon from '@material-ui/icons/HistoryRounded';
 import AddIcon from '@material-ui/icons/Add';
-import BuildIcon from '@material-ui/icons/Build';
-import DeleteForeverIcon from '@material-ui/icons/DeleteForever';
+import EditIcon from '@material-ui/icons/Edit';
+import ClearIcon from '@material-ui/icons/Clear';
 import CodeIcon from '@material-ui/icons/Code';
 import AutorenewIcon from '@material-ui/icons/Autorenew';
 
@@ -30,9 +37,10 @@ import CardHeader from '@material-ui/core/CardHeader';
 
 import ProjectHeader from 'etna-js/components/project-header';
 import RevisionHistory from 'etna-js/components/revision-history';
-import AddDialog from 'etna-js/components/add-dialog';
+import { AddDialog, AddDialogButton } from 'etna-js/components/add-dialog';
 
 import RuleScript from './rule-script';
+import GnomonToolbar from './gnomon-toolbar';
 
 const upcase = v => v.replace(/[^A-Za-z0-9_]/g, '').toUpperCase();
 
@@ -104,6 +112,11 @@ const reducer = (state, action) => {
       return { ...state, rules: { ...state.rules, [action.name] : action.rule } };
     case 'ADD_TOKEN':
       return { ...state, tokens: { ...state.tokens, [action.token.name] : action.token } };
+    case 'UPDATE_TOKEN':
+      return (state =>{
+        const { [action.token.name]: _, ...newTokens } = state.tokens;
+        return { ...state, tokens: { ...newTokens, [action.token.newName] : { ...action.token, name: action.token.newName } } }
+      })(state);
     case 'ADD_TOKEN_VALUE':
       return {
         ...state,
@@ -118,6 +131,23 @@ const reducer = (state, action) => {
           },
         }
       };
+    case 'UPDATE_TOKEN_VALUE':
+      return (state => {
+        const { [ action.value ]: _, ...other_values } = state.tokens[action.name].values;
+        return {
+          ...state,
+          tokens: {
+            ...state.tokens,
+            [action.name] : {
+              ...state.tokens[action.name],
+              values: {
+                ...other_values,
+                [ action.newValue ] : action.description
+              }
+            },
+          }
+        };
+      })(state);
     case 'REMOVE_RULE':
       return { ...state, rules: removeRule(state.rules, action.name) };
     case 'REMOVE_TOKEN':
@@ -137,7 +167,8 @@ const useStyles = makeStyles((theme) => ({
     },
     marginLeft: '40px',
     justifyContent: 'space-between',
-    width: 'auto'
+    width: 'auto',
+    flex: '1 1 auto'
   },
   token: {
     borderBottom: '1px solid #eee',
@@ -174,6 +205,20 @@ const useStyles = makeStyles((theme) => ({
       background: '#eee'
     }
   },
+  overlay: {
+    position: 'relative',
+    '&:hover': {
+      background: '#eee',
+      '& $overlay_buttons': {
+        display: 'block'
+      }
+
+    }
+  },
+  overlay_buttons: {
+    cursor: 'pointer',
+    display: 'none'
+  },
   loadingIcon: {
     'animation': '$spin 4s linear infinite'
   },
@@ -188,131 +233,212 @@ const useStyles = makeStyles((theme) => ({
 const Synonym = ({set, pos, dispatch}) => {
   const classes = useStyles();
 
-  return <Grid container className={classes.token}>
+  return <Grid container className={classes.token} style={{ gap: '15px' }}>
       {
         set.map(
-          (name, ind) => <Grid className={classes.strikeout} onClick={ () => dispatch({ type: 'REMOVE_SYN_FROM_SET', pos, ind }) } key={name} item xs={1}>
+          (name, ind) => <Grid className={classes.strikeout} onClick={ () => dispatch({ type: 'REMOVE_SYN_FROM_SET', pos, ind }) } key={name} item>
             <Typography>{name}</Typography>
           </Grid>
         )
       }
-      <Grid item xs={1}>
-        <AddDialog
+      <Grid item>
+        <AddDialogButton
           buttonClass={classes.noprint}
-          title='Add a synonym'
-          content={`Add a new synonym for ${set.join(', ')}`}
-          buttonText='ADD SYNONYM'
-          update={ token_name => dispatch({ type: 'ADD_SYN_TO_SET', pos, token_name }) }
-          mask={ upcase }
-          placeholders={ [ 'TOKEN_NAME' ] }
-        />
+          buttonText='ADD SYNONYM'>
+          <AddDialog
+            title='Add a synonym'
+            content={`Add a new synonym for ${set.join(', ')}`}
+            update={ token_name => dispatch({ type: 'ADD_SYN_TO_SET', pos, token_name }) }
+            mask={ upcase }
+            placeholders={ [ 'TOKEN_NAME' ] }
+          />
+        </AddDialogButton>
       </Grid>
   </Grid>;
 };
 
-const TokenValue = ({name,value,dispatch, token}) => {
+const TokenValue = ({value,description,dispatch, token}) => {
+  const [ open, setOpen ] = useState(false);
   const classes = useStyles();
   return <Grid
-    onClick={
-      () => {
-        const { [name]: _, ...other_values } = token.values;
-        dispatch({
-          type: 'ADD_TOKEN',
-          token: {
-            ...token,
-            values: other_values
-          }
-        });
+    className={`${classes.value} ${classes.overlay}`} container>
+    <Grid item xs={4}>{value}</Grid>
+    <Grid item xs={8} style={{ color: '#888' }} >{description}</Grid>
+    <OverlayButtons remove={
+        () => {
+          const { [value]: _, ...other_values } = token.values;
+          dispatch({
+            type: 'ADD_TOKEN',
+            token: {
+              ...token,
+              values: other_values
+            }
+          });
+        }
       }
-    }
-    className={`${classes.value} ${classes.strikeout}`} container>
-    <Grid item xs={4}>{name}</Grid>
-    <Grid item xs={8} style={{ color: '#888' }} >{value}</Grid>
+      modify={ () => setOpen(true) }
+    />
+    <AddDialog
+      open={open}
+      setOpen={setOpen}
+      title='Update Value'
+      buttonText='Update'
+      content={ <></> }
+      update={ (newValue, description) => dispatch({ type: 'UPDATE_TOKEN_VALUE', name: token.name, newValue, value, description }) }
+      initialValues={[value,description]}
+      mask={ v => v }
+      placeholders={[ 'Value', 'Description' ]}
+    />
   </Grid>;
 };
 
-const RuleItem = ({name}) => {
-  let [ background, border ] = [ '#ffe3ad', '2px solid gold' ];
-  if (name == '.n') {
-    background = '#85ff85';
-    border = '2px solid #00d900';
-  } else if (name[0] == ".") {
-    background = '#fcc';
-    border = '2px solid #c88';
-  } else if (name == 'SEP') {
-    background ='#ccc';
-    border = '2px solid #888';
-  }
-  return <span style={{
+const tokenStyles = {
+  rule_item: {
     padding: '2px',
     marginRight: '4px',
     borderRadius: '4px',
-    background,
-    border,
-  }}>{name}</span>
+  },
+  token: {
+    background: '#ffe3ad',
+    border: '2px solid gold',
+    '&:hover': {
+      background: '#ffdda0'
+    },
+    '&.Mui-disabled': {
+      border: '2px solid #ccc'
+    }
+  },
+  counter: {
+    background: '#85ff85',
+    border: '2px solid #00d900',
+    '&:hover': {
+      background: '#63e963'
+    },
+    '&.Mui-disabled': {
+      border: '2px solid #ccc'
+    }
+  },
+  rule: {
+    background: '#fcc',
+    border: '2px solid #c88',
+    '&:hover': {
+      background: '#fbb'
+    },
+    '&.Mui-disabled': {
+      border: '2px solid #ccc'
+    }
+  },
+  sep: {
+    background: '#ccc',
+    border: '2px solid #888',
+    '&:hover': {
+      background: '#bbb'
+    }
+  }
+};
+
+const useTokenStyles = makeStyles((theme) => tokenStyles);
+
+export const RuleItem = ({name, onClick}) => {
+  const classes = useTokenStyles();
+
+  let className = classes.token;
+  if (name == '.n') {
+    className = classes.counter;
+  } else if (name[0] == ".") {
+    className = classes.rule;
+  } else if (name == 'SEP') {
+    className = classes.sep;
+  }
+  return <span onClick={onClick} className={ `${ classes.rule_item } ${ className }` } >{name}</span>
 }
 
 const Token = ({token, dispatch}) => {
   const classes = useStyles();
 
+  const [ open, setOpen ] = React.useState(false);
+
   return <Grid container className={classes.token}>
     <Grid item container direction='column' xs={3}>
-      <Grid className={classes.strikeout} onClick={
-        () => dispatch({type: 'REMOVE_TOKEN', name: token.name })
-      } item><RuleItem name={token.name} type='token'/></Grid>
+      <Grid className={classes.overlay} item>
+        <RuleItem name={token.name} type='token'/>
+        <OverlayButtons remove={ () => dispatch({type: 'REMOVE_TOKEN', name: token.name }) }
+          modify={ () => setOpen(true) }
+        />
+        <AddDialog
+          open={open}
+          setOpen={setOpen}
+          title='Update Token'
+          content={ <></> }
+          update={ (newName, label) => dispatch({ type: 'UPDATE_TOKEN', token: { ...token, newName, label } }) }
+          mask={ upcase }
+          buttonText='Update'
+          initialValues={[ token.name, token.label ]}
+          placeholders={[ 'TOKEN_NAME', 'Token label' ]}
+        />
+      </Grid>
       <Grid item><Typography color='secondary'>{token.label}</Typography></Grid>
     </Grid>
     <Grid item xs={9}>
       {
         Object.keys(token.values).map(
-          name => <TokenValue key={name} name={name} value={token.values[name]} dispatch={dispatch} token={token}/>
+          value => <TokenValue key={value} value={value} description={token.values[value]} dispatch={dispatch} token={token}/>
         )
       }
-      <AddDialog
+      <AddDialogButton
         buttonClass={classes.noprint}
-        title='Add a Value'
-        content={
-          <>
-          </>
-        }
-        buttonText='ADD VALUE'
-        update={ (value, description) => dispatch({ type: 'ADD_TOKEN_VALUE', name: token.name, value, description }) }
-        mask={ v => v }
-        placeholders={[ 'Value', 'Description' ]}
-      />
+        buttonText='ADD VALUE'>
+        <AddDialog
+          title='Add a Value'
+          content={ <></> }
+          update={ (value, description) => dispatch({ type: 'ADD_TOKEN_VALUE', name: token.name, value, description }) }
+          mask={ v => v }
+          placeholders={[ 'Value', 'Description' ]}
+        />
+      </AddDialogButton>
     </Grid>
   </Grid>;
 };
 
 const OverlayButtons = ({modify, remove}) => {
-  return <Grid>
+  const classes = useStyles();
+  return <Grid className={ classes.overlay_buttons } style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translate(0,-50%)' }}>
     <IconButton onClick={ modify } size="small">
-      <BuildIcon fontSize="small"/>
+      <EditIcon fontSize="small"/>
     </IconButton>
     <IconButton onClick={ remove } size="small">
-      <DeleteForeverIcon fontSize="small"/>
+      <ClearIcon fontSize="small"/>
     </IconButton>
   </Grid>
 }
 
-const Rule = ({name, rule, dispatch}) => {
+const Rule = ({name, rule, dispatch, state}) => {
   const classes = useStyles();
 
-  return <Grid onClick={ () => dispatch({ type: 'REMOVE_RULE', name }) }
-    container className={`${classes.rule} ${classes.strikeout}`}>
+  const [ open, setOpen ] = React.useState(false);
+
+  return <Grid container className={`${classes.rule} ${classes.overlay}`}>
     <Grid item xs={3}>{ name }</Grid>
-    <Grid item>{ rule.split(/\s/).map( rule_item => <RuleItem name={rule_item}/>)}</Grid>
-    <OverlayButtons/>
+    <Grid item>{ rule.split(/\s/).map( (rule_item,i) => <RuleItem key={i} name={rule_item}/>)}</Grid>
+    <OverlayButtons remove={ () => dispatch({ type: 'REMOVE_RULE', name }) }
+      modify={ () => setOpen(true) }
+    />
+    <RuleBuilder
+      open={open}
+      setOpen={setOpen}
+      initialValues={[ name, rule ]}
+      update={ (name, rule) => dispatch({ type: 'ADD_RULE', name, rule }) }
+      state={state}/>
   </Grid>;
 };
 
-const RuleEditorPane = ({type, update, mask, mask2, desc, size='auto', placeholders, header, children}) => {
+const RuleEditorPane = ({type, update, mask, mask2, desc, size='auto', placeholders, header, children, dialog}) => {
   const classes = useStyles();
 
   return <Grid className={ classes.rule_editor } style={{ flex: `1 1 ${size}`}} >
     <Card elevation={0} style={{ display: 'flex', height: '100%', flexDirection: 'column' }}>
       <CardHeader title={capitalize(type)+'s'}/>
-      <CardContent style={{ overflow: 'hidden', flex: '1 1 auto', display: 'flex', flexDirection: 'column' }}>
+      <CardContent style={{ padding: '0px 16px', overflow: 'hidden', flex: '1 1 auto', display: 'flex', flexDirection: 'column' }}>
         { header && <Grid container className={classes.header}>
             {
               header.map(
@@ -325,21 +451,181 @@ const RuleEditorPane = ({type, update, mask, mask2, desc, size='auto', placehold
         { children }
         </Grid>
       </CardContent>
-      <CardActions>
-        <AddDialog
-          buttonClass={classes.noprint}
-          title={`Add a ${capitalize(type)}`}
-          content={desc}
-          buttonText={ `ADD ${type.toUpperCase()}` }
-          update={ update }
-          mask={ mask }
-          mask2={ mask2 }
-          placeholders={ placeholders }
-        />
+      <CardActions style={{ borderTop: '1px solid #eee' }}>
+        { dialog || <AddDialogButton
+            buttonClass={classes.noprint}
+            buttonText={ `ADD ${type.toUpperCase()}` }>
+            <AddDialog
+              title={`Add a ${capitalize(type)}`}
+              content={desc}
+              update={ update }
+              mask={ mask }
+              mask2={ mask2 }
+              placeholders={ placeholders }
+            />
+          </AddDialogButton>
+        }
       </CardActions>
     </Card>
   </Grid>;
 };
+
+const AddTokenButton = ({type,desc,title,items,disabled,update}) => {
+  const classes = useTokenStyles();
+  const [anchorEl, setAnchorEl] = React.useState(null);
+
+  const handleClick = (event) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleClose = () => {
+    setAnchorEl(null);
+  };
+
+  return (
+    <div>
+      <Tooltip title={desc}>
+        <Button
+          disableRipple
+          className={ classes[type] }
+          disabled={disabled}
+          onClick={ items ? handleClick : update}>
+          {title}
+        </Button>
+      </Tooltip>
+      {
+        items && <Menu
+          anchorEl={anchorEl}
+          keepMounted
+          open={Boolean(anchorEl)}
+          onClose={handleClose}>
+          {
+            items.map(
+              (item,i) => <MenuItem key={i} value={item} onClick={ () => { handleClose(); update(item) } }>{item}</MenuItem>
+            )
+          }
+        </Menu>
+      }
+    </div>
+  );
+}
+
+const generate = (rule, state, prev=[]) => {
+  const tokens = rule.split(/\s/);
+
+  const results = tokens.map( token => {
+    if (token == '.n') return [1,2,3][Math.floor(Math.random() * 3)];
+    if (token[0] == '.') {
+      const parentRule = token.slice(1);
+      if (!(parentRule in state.rules)) {
+        throw new Error(`Bad parent rule ${parentRule}!`);
+      }
+      if (prev.includes(parentRule)) {
+        throw new Error(`Circular rules detected!`);
+      }
+      return generate(state.rules[parentRule], state, [ ...prev, parentRule]);
+    }
+    if (!(token in state.tokens)) {
+      throw new Error(`No such token ${token}${ prev.length > 0 ? `in rule ${prev[prev.length-1]}` : ''}`);
+    }
+    const values = Object.keys(state.tokens[token].values)
+    return values[Math.floor(Math.random() * values.length)];
+  });
+
+  const result = results.join('')
+
+  return result;
+}
+
+const RuleBuilder = ({state, update, open, setOpen, initialValues=['','']}) => {
+  const [ ruleName, setRuleName ] = useState(initialValues[0]);
+  const [ rule, setRule ] = useState(initialValues[1].split(/\s/));
+  const [ testResults, setTestResults ] = useState('');
+
+  const handleCancel = () => {
+    setOpen(false);
+    setRuleName('');
+    setRule([]);
+    setTestResults('');
+  }
+
+  const handleAdd = () => {
+    update(ruleName, rule.join(' '));
+    handleCancel();
+  }
+
+  const testRule = () => {
+    console.log({state});
+    try {
+      let message = 'E.g.'
+      for (let count = 0; count < 3; count++) {
+        message += ', ' + generate(rule.join(' '), state);
+      }
+      setTestResults(message);
+    } catch (e) {
+      setTestResults(e.message);
+    }
+  }
+
+  return <Dialog open={open} onClose={() => setOpen(false)} aria-labelledby='form-dialog-title'>
+    <DialogTitle>Add a Rule</DialogTitle>
+    <DialogContent>
+      <DialogContentText>
+        A <b>rule</b> is a sequence of space-separated token or rule names.
+        <br/>
+        Enter a name and a new rule.
+      </DialogContentText>
+      <TextField
+        autoFocus
+        margin='dense'
+       placeholder='rule_name'
+        fullWidth
+        value={ ruleName }
+        onChange={ e => setRuleName(e.target.value.replace(/[^A-Za-z0-9_]/g, '').toLowerCase()) }
+      />
+    </DialogContent>
+    <DialogContent>
+      <Typography variant="subtitle1">Rule Builder</Typography>
+      <Grid container>
+        <AddTokenButton
+          disabled={rule.length > 0}
+          type='rule'
+          title="Add Parent Rule"
+          desc="A rule may begin with (extend) a parent rule"
+          items={ Object.keys(state.rules) }
+          update={ (v) => setRule( rule => [ ...rule, '.' + v ] ) }/>
+        <AddTokenButton type='token' title="Add Token" items={ Object.keys(state.tokens) }
+          disabled={ rule[rule.length - 1] == '.n' }
+          desc="A rule may contain any number of tokens, including SEP separator tokens"
+          update={ (v) => setRule( rule => [ ...rule, v ] ) }/>
+        <AddTokenButton disabled={ rule.length == 0 || rule[rule.length - 1] == '.n' } type='counter' title="Add Counter"
+          desc="A rule may end with a single counter token"
+          update={ () => setRule( rule => [ ...rule, '.n' ] ) }/>
+      </Grid>
+      <Grid container alignItems='center' style={{ height: '50px' }}>
+        { rule.length == 0 ? <Typography style={{color:'gray'}}>No rule</Typography> : rule.map(
+          (rule_item,i) => <RuleItem
+            key={i} name={rule_item}
+            onClick={ i == rule.length - 1 ? () => setRule( rule => rule.slice(0,-1) ) : undefined }
+          />
+        ) }
+      </Grid>
+      <Grid container alignItems='center'>
+        <Button disabled={ rule.length == 0 } onClick={ testRule }>Test Rule</Button>
+        { testResults }
+      </Grid>
+    </DialogContent>
+    <DialogActions>
+      <Button onClick={handleCancel} color='primary'>
+        Cancel
+      </Button>
+      <Button disabled={ !ruleName || !rule.length } onClick={handleAdd} color='primary'>
+        Add
+      </Button>
+    </DialogActions>
+  </Dialog>
+};
+
 
 const RuleEditor = ({project_name}) => {
   const classes = useStyles();
@@ -402,7 +688,6 @@ const RuleEditor = ({project_name}) => {
 
   return <Grid style={{ height: 'calc(100% - 61px)', overflow: 'hidden' }}>
     <ProjectHeader project_name={project_name} className={classes.header}>
-      <Grid container className={classes.buttons} alignContent='flex-start' justifyContent='flex-start'>
       <Grid item className={classes.buttons} container alignContent='flex-start' justifyContent='flex-start'>
       {
         changed && <>
@@ -466,12 +751,12 @@ const RuleEditor = ({project_name}) => {
           onClose={() => setShowRevisions(false)}
         />
       )}
-      </Grid>
-      <Grid item>
+      <Grid item style={{ flex: '1 1 auto'}}>
       {
         error && <Typography color='error'>{error}</Typography>
       }
       </Grid>
+      <GnomonToolbar project_name={project_name}/>
       </Grid>
     </ProjectHeader>
 
@@ -482,7 +767,7 @@ const RuleEditor = ({project_name}) => {
       </> : 
       showJson ? (<RuleScript script={editedScript} update={setEditedScript}/>) :
       <Grid container direction='row' style={{ overflow: 'hidden', height: 'calc(100% - 49px)' }}>
-        <Grid item container direction='column' style={{ flex: '1 1 auto', width: 'auto', height: '100%'}}>
+        <Grid item container direction='column' style={{ flex: '1 1 50%', width: 'auto', height: '100%'}}>
           <RuleEditorPane
             type='rule'
             header={[ 'Label', 'Rule' ]}
@@ -493,17 +778,25 @@ const RuleEditor = ({project_name}) => {
                 Enter a name and a new rule.
               </>
             }
-            update={ (name, rule) => dispatch({ type: 'ADD_RULE', name, rule }) }
             mask={ v => v.replace(/[^A-Za-z0-9_]/g, '').toLowerCase() }
+            dialog={
+              <AddDialogButton
+                buttonClass={classes.noprint}
+                buttonText='ADD RULE'>
+                <RuleBuilder
+                  update={ (name, rule) => dispatch({ type: 'ADD_RULE', name, rule }) }
+                  state={editedState}/>
+              </AddDialogButton>
+            }
             placeholders={['rule_name', 'Rule']}>
               {
                 Object.keys(editedState.rules).map(
-                  name => <Rule key={name} name={name} rule={editedState.rules[name]} dispatch={dispatch}/>
+                  name => <Rule key={name} state={editedState} name={name} rule={editedState.rules[name]} dispatch={dispatch}/>
                 )
               }
           </RuleEditorPane>
         </Grid>
-        <Grid item container direction='column' style={{ width: 'auto', height: '100%', flex: '1 1 auto', flexWrap: 'nowrap' }}>
+        <Grid item container direction='column' style={{ width: 'auto', height: '100%', flex: '1 1 50%', flexWrap: 'nowrap' }}>
           <RuleEditorPane type='token'
             desc='Enter a token name and a label.'
             update={ (name, label) => dispatch({ type: 'ADD_TOKEN', token: { name, label, values: {} } }) }
