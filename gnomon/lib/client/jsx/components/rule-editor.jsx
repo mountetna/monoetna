@@ -429,7 +429,7 @@ const generate = (rule, state, prev=[]) => {
       return generate(state.rules[parentRule], state, [ ...prev, parentRule]);
     }
     if (!(token in state.tokens)) {
-      throw new Error(`No such token ${token}${ prev.length > 0 ? `in rule ${prev[prev.length-1]}` : ''}`);
+      throw new Error(`No such token ${token}${ prev.length > 0 ? ` in rule ${prev[prev.length-1]}` : ''}`);
     }
     const values = Object.keys(state.tokens[token].values)
     return values[Math.floor(Math.random() * values.length)];
@@ -482,21 +482,24 @@ const AddTokenButton = ({type,desc,title,items,disabled,update}) => {
 
 
 const RuleBuilder = ({state, update, open, setOpen, initialValues=['','']}) => {
+  const filteredRule = rule => rule.filter(_ => _);
   const [ ruleName, setRuleName ] = useState(initialValues[0]);
-  const [ rule, setRule ] = useState(initialValues[1].split(/\s/));
+  const [ rule, setRule ] = useState(filteredRule(initialValues[1].split(/\s/)));
   const [ testResults, setTestResults ] = useState('');
 
   const classes = useStyles();
 
+  const updateRule = (ruleFunc) => setRule(rule => filteredRule(ruleFunc(rule)));
+
   const handleCancel = () => {
     setOpen(false);
-    setRuleName('');
-    setRule([]);
+    setRuleName(initialValues[0]);
+    setRule(filteredRule(initialValues[1].split(/\s/)));
     setTestResults('');
   }
 
   const handleAdd = () => {
-    update(ruleName, rule.join(' '));
+    update(ruleName, filteredRule(rule).join(' '));
     handleCancel();
   }
 
@@ -534,32 +537,43 @@ const RuleBuilder = ({state, update, open, setOpen, initialValues=['','']}) => {
       <Typography variant="subtitle1">Rule Builder</Typography>
       <Grid container>
         <AddTokenButton
-          disabled={rule.length > 0}
+          disabled={filteredRule(rule).length > 0}
           type='rule'
           title="Add Parent Rule"
           desc="A rule may begin with (extend) a parent rule"
           items={ Object.keys(state.rules) }
-          update={ (v) => setRule( rule => [ ...rule, '.' + v ] ) }/>
+          update={ (v) => updateRule( rule => [ ...rule, '.' + v ] ) }/>
         <AddTokenButton type='token' title="Add Token" items={ Object.keys(state.tokens) }
           disabled={ rule[rule.length - 1] == '.n' }
           desc="A rule may contain any number of tokens, including SEP separator tokens"
-          update={ (v) => setRule( rule => [ ...rule, v ] ) }/>
-        <AddTokenButton disabled={ rule.length == 0 || rule[rule.length - 1] == '.n' } type='counter' title="Add Counter"
+          update={ (v) => updateRule( rule => [ ...rule, v ] ) }/>
+        <AddTokenButton disabled={ filteredRule(rule).length == 0 || rule[rule.length - 1] == '.n' } type='counter' title="Add Counter"
           desc="A rule may end with a single counter token"
-          update={ () => setRule( rule => [ ...rule, '.n' ] ) }/>
+          update={ () => updateRule( rule => [ ...rule, '.n' ] ) }/>
       </Grid>
       <Grid container alignItems='center' style={{ height: '50px' }}>
-        { rule.length == 0 ? <Typography style={{color:'gray'}}>No rule</Typography> : rule.map(
+        { filteredRule(rule).length == 0 ? <Typography style={{color:'gray'}}>No rule</Typography> : filteredRule(rule).map(
           (rule_item,i) => <RuleItem
             key={i} name={rule_item}
             className={ i == rule.length - 1 ? classes.strikeout : '' }
-            onClick={ i == rule.length - 1 ? () => setRule( rule => rule.slice(0,-1) ) : undefined }
+            onClick={ i == rule.length - 1 ? () => updateRule( rule => rule.slice(0,-1) ) : undefined }
           />
         ) }
       </Grid>
+      <Grid container alignItems='center' style={{ height: '50px' }}>
+        <TextField
+          size='small'
+          style={{width: 300}}
+          value={rule.join(' ')}
+          onChange={(e) => setRule( e.target.value.split(/\s/) )}
+          placeholder='Raw rule string'
+        />
+      </Grid>
       <Grid container alignItems='center'>
-        <Button disabled={ rule.length == 0 } onClick={ testRule }>Test Rule</Button>
-        { testResults }
+        <Button disabled={ filteredRule(rule).length == 0 } onClick={ testRule }>Test Rule</Button>
+      </Grid>
+      <Grid container alignItems='center' style={{ width: '460px' }}>
+        <Typography style={{padding: '5px' }}>{ testResults }</Typography>
       </Grid>
     </DialogContent>
     <DialogActions>
