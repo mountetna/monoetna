@@ -14,8 +14,6 @@ import { magmaPath } from 'etna-js/api/magma_api';
 
 import { MagmaRules } from './utils/rules';
 
-
-
 const useStyles = makeStyles((theme) => ({
   frame: {
     height: 'calc(100vh - 61px - 48px)'
@@ -23,10 +21,13 @@ const useStyles = makeStyles((theme) => ({
   main: {
     width: 'auto',
     flex: '1 1 auto',
-    padding: '100px 0px 200px',
+    flexWrap: 'nowrap',
+    padding: '100px 0px 0px',
     '& > div:not(:last-child)': {
       marginBottom: '2em',
     },
+    height: '100%',
+    overflow: 'auto'
   },
   admin: {
     flex: '1 1 auto',
@@ -36,28 +37,13 @@ const useStyles = makeStyles((theme) => ({
   },
   header: {
     borderBottom: '1px solid #eee'
-  },
-  text: {
-    fontFamily: 'monospaced',
-    '& input::placeholder': {
-      fontFamily: 'Open Sans, sans-serif',
-      textAlign: 'center'
-    }
   }
 }));
 
 const GnomonMain = ({ project_name }: { project_name: string }) => {
   const classes = useStyles();
 
-  const [identifier, setIdentifier] = useState('');
-
   const [rules, setRules] = useState<string[] | null>(null);
-
-  const onEnterIdentifier = useCallback(e => {
-    if (e.key == 'Enter') {
-      window.location.href = `/${project_name}/identify/${identifier}`;
-    }
-  }, [identifier]);
 
   const onSelectRule = useCallback(e => {
     window.location.href = `/${project_name}/create/${e.target.value}`;
@@ -91,27 +77,8 @@ const GnomonMain = ({ project_name }: { project_name: string }) => {
 
       <Grid container className={classes.frame} direction='row'>
 
-        <Grid item className={classes.main} alignItems='center' container justifyContent='center' direction='column'>
+        <Grid item className={classes.main} alignItems='center' container direction='column'>
           <Grid>
-            <TextField variant='outlined'
-              onKeyPress={onEnterIdentifier}
-              className={classes.text}
-              placeholder='Enter an identifier'
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-            />
-          </Grid>
-
-          <Grid><Typography color='secondary'>∼ OR ∼</Typography></Grid>
-
-          <Grid>
-            <Button
-              color="secondary"
-              size="large"
-              onClick={onClickBrowse}
-            >
-              Browse identifiers
-            </Button>
           </Grid>
 
           <Grid><Typography color='secondary'>∼ OR ∼</Typography></Grid>

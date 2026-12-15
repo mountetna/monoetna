@@ -23,7 +23,7 @@ const ROUTES = [
   },
   {
     template: ':project_name/',
-    component: GnomonMain
+    component: RuleEditor
   },
   {
     template: ':project_name/identify/*identifier',
@@ -58,7 +58,7 @@ const GnomonUI = () => {
   return (
     <ThemeProvider theme={theme}>
       <div id='gnomon-group'>
-        <GnomonNav />
+        <GnomonNav {...params}/>
         <Component {...params} />
       </div>
     </ThemeProvider>
