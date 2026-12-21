@@ -53,6 +53,11 @@ class Polyphemus
             type: 'boolean',
             description: 'Commit results to Magma',
             default: false
+          },
+          debug: {
+            type: 'boolean',
+            description: 'Include more information in the run log, e.g. all identifiers even when there are many',
+            default: false
           }
         },
         workflow_path: '/app/workflows/argo/bulk_attribute_loader/workflow.yaml'

@@ -342,6 +342,7 @@ const MetisForm = ({
 
   useEffect(() => {
     if (job) setSchema(job.schema);
+    console.log({schema: job.schema})
   }, [job]);
 
   const configModels = config.models || {};
