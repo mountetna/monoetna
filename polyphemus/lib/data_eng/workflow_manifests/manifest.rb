@@ -113,3 +113,4 @@ end
 require_relative './metis_linker'
 require_relative './redcap_loader'
 require_relative './ingestion'
+require_relative './bulk_attribute_loader'
