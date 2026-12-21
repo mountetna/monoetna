@@ -5,7 +5,7 @@ class BulkAttributeLoaderJob < Polyphemus::ETLJob
   include WithLogger
 
   SUPPORTED_ATTRIBUTE_TYPES = ['boolean', 'float', 'integer', 'string']
-  SUMMARY_ID_LIMIT = 6
+  SUMMARY_ID_LIMIT = 5
 
   def project_name
     config['project_name']
