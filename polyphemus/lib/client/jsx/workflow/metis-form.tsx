@@ -17,17 +17,14 @@ import Button from '@material-ui/core/Button';
 import AddIcon from '@material-ui/icons/Add';
 import DeleteIcon from '@material-ui/icons/Delete';
 import CopyIcon from '@material-ui/icons/FileCopy';
-import Pagination from '@material-ui/lab/Pagination';
 import Switch from '@material-ui/core/Switch';
-import FormControlLabel from '@material-ui/core/FormControlLabel';
-import {MagmaContext} from 'etna-js/contexts/magma-context';
 
 import {SchemaContext, SchemaProvider} from './schema-context';
 import {PickBucket} from 'etna-js/components/metis_exploration';
 
 import {Script, Job} from '../polyphemus';
 import AddModel from './add-model';
-import { AttributeName, ColumnMap, DefaultItem, FileMatch, FolderPath, TableFormat, useFormComponentStyles, BlankTable, ValuesToIgnore } from './form-components';
+import { AttributeName, ColumnMap, DefaultItem, FileMatch, FolderPath, TableFormat, useFormComponentStyles, BlankTable, ValuesToIgnore, Config, Model, FormModel } from './form-components';
 
 const SCRIPT_TYPES = [ 'file', 'file_collection', 'data_frame' ];
 
@@ -180,151 +177,6 @@ const MetisScript = ({
   );
 };
 
-const ModelRow = ({
-  name,
-  children,
-  title
-}: {
-  name?: string;
-  children: React.ReactNode;
-  title?: string;
-}) => {
-  const classes = useFormComponentStyles();
-  return (
-    <Grid className={classes.model_row} spacing={1} item container>
-      <Tooltip arrow title={title || ''}>
-        <Grid
-          className={classes.model_row_name}
-          item
-          container
-          justify='flex-end'
-          xs={1}
-        >
-          {name}
-        </Grid>
-      </Tooltip>
-      <Grid item alignItems='center' container xs={11}>
-        {children}
-      </Grid>
-    </Grid>
-  );
-};
-
-type Model = {
-  scripts: Script[];
-};
-
-const MetisModel = ({
-  config,
-  modelName,
-  projectName,
-  bucketName,
-  update
-}: {
-  config: Model;
-  modelName: string;
-  projectName: string;
-  bucketName: string;
-  update: (modelConfig: Model | undefined) => void;
-}) => {
-  const classes = useFormComponentStyles();
-  const {scripts} = config;
-  const [pageSize, setPageSize] = useState(100);
-
-  const pages = Math.ceil(scripts.length / pageSize);
-  const [page, setPage] = useState(1);
-
-  const page_scripts = scripts.slice((page - 1) * pageSize, page * pageSize);
-
-  const handleUpdateScript = (index: number, newScript: Script | undefined) => {
-    const pos = index + (page - 1) * pageSize;
-    const newScripts =
-      newScript === undefined
-        ? scripts.filter((s, j) => j != pos)
-        : Object.assign([], scripts, {[pos]: newScript});
-    update({...config, scripts: newScripts});
-  };
-
-  const handleCopyScript = useCallback(
-    (index: number, script: Script) => {
-      update({
-        ...config,
-        scripts: [
-          ...scripts.slice(0, index),
-          JSON.parse(JSON.stringify(script)),
-          ...scripts.slice(index)
-        ]
-      });
-    },
-    [config, update, scripts]
-  );
-
-  const {models} = useContext(MagmaContext);
-
-  return (
-    <Grid className={classes.model} container>
-      <ModelRow name='remove'>
-        <Button onClick={() => update(undefined)}>Remove model</Button>
-      </ModelRow>
-      {
-        !(modelName in models) ?
-        <ModelRow>
-          <Typography color='error'>{modelName}</Typography>&nbsp;is not defined for this project.
-        </ModelRow> :
-        <ModelRow name='scripts'>
-          <Button
-            onClick={() =>
-              update({...config, scripts: [{}, ...scripts]})
-            }
-          >
-            <AddIcon fontSize='small' /> Add Script
-          </Button>
-          {(pages > 1 || pageSize != 5) && (
-            <>
-              <Typography className={classes.page_size}>Page size</Typography>
-              <Select
-                value={pageSize}
-                onChange={(e) => setPageSize(e.target.value as number)}
-              >
-                {[5, 10, 100].map((n) => (
-                  <MenuItem key={n} value={n}>
-                    {n}
-                  </MenuItem>
-                ))}
-              </Select>
-              <Pagination
-                count={pages}
-                page={page}
-                onChange={(e, v) => setPage(v)}
-              />
-            </>
-          )}
-          {page_scripts.map((script: Script | undefined, i: number) => (
-            <MetisScript
-              key={i}
-              script={script}
-              num={i + (page - 1) * pageSize + 1}
-              modelName={modelName}
-              projectName={projectName}
-              bucketName={bucketName}
-              update={(newScript: Script | undefined) =>
-                handleUpdateScript(i, newScript)
-              }
-              copy={() => handleCopyScript(i + (page - 1) * pageSize, script)}
-            />
-          ))}
-        </ModelRow>
-      }
-    </Grid>
-  );
-};
-
-export type Config = {
-  bucket_name: string,
-  autolink: boolean,
-  models: { [modelName: string]: Model };
-};
-
 const MetisForm = ({
   config,
   project_name,
@@ -342,7 +194,6 @@ const MetisForm = ({
 
   useEffect(() => {
     if (job) setSchema(job.schema);
-    console.log({schema: job.schema})
   }, [job]);
 
   const configModels = config.models || {};
@@ -404,8 +255,8 @@ const MetisForm = ({
           <PickBucket setBucket={setBucket} project_name={project_name} bucket={bucket_name} label={null}/>
         </Grid>
       </Grid>
-      <Grid item container className={classes.tabs}>
-        <Grid item className={classes.tab_scroll}>
+      <Grid item container className={classes.tabs} direction='row-reverse'>
+        <Grid item className={classes.tab_scroll} justifyContent='flex-start'>
           <Tabs
             variant='scrollable'
             indicatorColor='primary'
@@ -418,7 +269,7 @@ const MetisForm = ({
             ))}
           </Tabs>
         </Grid>
-        <Grid item container className={classes.tab_buttons} justify='flex-end'>
+        <Grid item container className={classes.tab_buttons} alignItems='stretch'>
           <Tooltip title='Add model'>
             <Button onClick={() => setShowAddModel(true)} startIcon={<AddIcon/>}>
               Add Model
@@ -428,13 +279,14 @@ const MetisForm = ({
       </Grid>
       <Grid item className={classes.tab_pane}>
         {modelName != undefined && (
-          <MetisModel
+          <FormModel
             key={modelName}
             modelName={modelName}
             projectName={project_name}
             bucketName={bucket_name}
             config={modelConfig}
             update={handleUpdateModel}
+            FormScript={MetisScript}
           />
         )}
       </Grid>
