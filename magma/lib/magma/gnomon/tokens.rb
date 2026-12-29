@@ -114,7 +114,25 @@ class Magma
       end
 
       def is_numeric?(token)
-        @grammar.numeric_increment == token || token =~ /_counter$/
+        token =~ /^\.(\d+)?n$/ || token =~ /_counter$/
+      end
+
+      def counter_name(name, token)
+        "#{name}_counter"
+      end
+
+      def is_padded_numeric?(token)
+        token =~ /^\.\d+n$/ || token =~ /_\d+_counter$/
+      end
+
+      def padding(token)
+        return nil unless is_padded_numeric?(token)
+
+        if token.end_with?('_counter')
+          return token.split('_')[-2].to_i
+        end
+
+        return token[1..-2].to_i
       end
 
       private

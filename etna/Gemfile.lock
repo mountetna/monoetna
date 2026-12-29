@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    etna (0.2.0)
+    etna (0.2.1)
       addressable
       concurrent-ruby
       curb

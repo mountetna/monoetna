@@ -157,6 +157,47 @@ describe GnomonController do
     Timecop.return
   end
 
+  it 'decomposes an identifier with a numeric pad' do
+    Timecop.freeze
+    grammar = create_grammar(config: VALID_GRAMMAR_CONFIG)
+    identifier = create_identifier("The Twelve Labors of Hercules", rule: 'project', grammar: grammar)
+    identifier2 = create_identifier("The Nemean Lion", rule: 'labor', grammar: grammar)
+    record = create(:project, name: "The Twelve Labors of Hercules")
+    auth_header(:viewer)
+    get('/gnomon/labors/decompose/LABORS-LION-M001')
+
+    expect(last_response.status).to eq(200)
+    expect(json_body).to eq(
+      rule_name: "attack",
+      rules: {
+        attack: {
+          name: "LABORS-LION-M001",
+          name_created_at: nil,
+          record_created_at: nil
+        },
+        labor: {
+          name: "The Nemean Lion",
+          name_created_at: Time.now.iso8601,
+          record_created_at: nil
+        },
+        project: {
+          name: "The Twelve Labors of Hercules",
+          name_created_at: Time.now.iso8601,
+          record_created_at: Time.now.iso8601
+        }
+      },
+      tokens: [
+        ["PROJ", "LABORS"],
+        ["SEP", "-"],
+        ["LAB", "LION"],
+        ["SEP", "-"],
+        ["ATTACK", "M"],
+        ["attack_counter", "001"]
+      ]
+    )
+    Timecop.return
+  end
+
   it 'does not decompose an invalid identifier' do
     grammar = create_grammar(config: VALID_GRAMMAR_CONFIG)
     auth_header(:viewer)
@@ -185,7 +226,7 @@ describe GnomonController do
           auth_header(:editor)
           post('/gnomon/labors/increment/victim/LABORS-LION-H2-C')
           expect(last_response.status).to eq(200)
-          expect(last_response.body).to eq("1")
+          expect(json_body[:value]).to eq("1")
         end
 
         it 'does not create the identifier' do
@@ -193,7 +234,7 @@ describe GnomonController do
           auth_header(:editor)
           post('/gnomon/labors/increment/victim/LABORS-LION-H2-C')
           expect(last_response.status).to eq(200)
-          expect(last_response.body).to eq("1")
+          expect(json_body[:value]).to eq("1")
           expect(Magma::Gnomon::Identifier.count).to eq(0)
         end
 
@@ -202,7 +243,7 @@ describe GnomonController do
           auth_header(:editor)
           post('/gnomon/labors/increment/victim/LABORS-LION-H2-C')
           expect(last_response.status).to eq(200)
-          expect(last_response.body).to eq("2")
+          expect(json_body[:value]).to eq("2")
         end
 
         it 'sequence in other token value exists' do
@@ -210,7 +251,7 @@ describe GnomonController do
           auth_header(:editor)
           post('/gnomon/labors/increment/victim/LABORS-LION-H2-S')
           expect(last_response.status).to eq(200)
-          expect(last_response.body).to eq("1")
+          expect(json_body[:value]).to eq("1")
         end
 
         it 'change in parent token counter' do
@@ -218,7 +259,15 @@ describe GnomonController do
           auth_header(:editor)
           post('/gnomon/labors/increment/victim/LABORS-LION-H1-C')
           expect(last_response.status).to eq(200)
-          expect(last_response.body).to eq("1")
+          expect(json_body[:value]).to eq("1")
+        end
+
+        it 'using a numeric pad' do
+          identifier = create_identifier("LABORS-LION-M001", rule: 'attack', grammar: @grammar)
+          auth_header(:editor)
+          post('/gnomon/labors/increment/attack/LABORS-LION-M')
+          expect(last_response.status).to eq(200)
+          expect(json_body[:value]).to eq("002")
         end
       end
 
@@ -626,12 +675,14 @@ describe GnomonController do
       expect(json_body[:rules]).to eq(
        labors: {
          labor: "^(The Nemean Lion|The Lernean Hydra)$",
+         attack: "^(LABORS)(-)(LION|HYDRA)(-)(M|D)(\\d{3})$",
          project: "^(The Twelve Labors of Hercules)$",
          victim: "^(LABORS)(-)(LION|HYDRA)(-)(V|H)(\\d+)(-)(S|C)(\\d+)$",
          village: "^(LABORS)(-)(LION|HYDRA)(-)(V|H)(\\d+)$"
        },
        toils: {
          labor: "^(The Nemean Lion|The Lernean Hydra)$",
+         attack: "^(LABORS)(-)(LION|HYDRA)(-)(M|D)(\\d{3})$",
          project: "^(The Twelve Labors of Hercules)$",
          victim: "^(LABORS)(-)(LION|HYDRA)(-)(V|H)(\\d+)(-)(S|C)(\\d+)$",
          village: "^(LABORS)(-)(LION|HYDRA)(-)(V|H)(\\d+)$"
@@ -646,6 +697,7 @@ describe GnomonController do
 
       expect(json_body[:rules]).to eq(
        labor: "^(The Nemean Lion|The Lernean Hydra)$",
+       attack: "^(LABORS)(-)(LION|HYDRA)(-)(M|D)(\\d{3})$",
        project: "^(The Twelve Labors of Hercules)$",
        victim: "^(LABORS)(-)(LION|HYDRA)(-)(V|H)(\\d+)(-)(S|C)(\\d+)$",
        village: "^(LABORS)(-)(LION|HYDRA)(-)(V|H)(\\d+)$"

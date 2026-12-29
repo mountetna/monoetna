@@ -111,7 +111,7 @@ class Magma
             rule_definition.placeholder
           end
 
-          all_token_placeholders + all_rule_placeholders + [@grammar.numeric_increment]
+          all_token_placeholders + all_rule_placeholders
         end
       end
 
@@ -120,7 +120,7 @@ class Magma
 
         unknown_token_exists = config&.any? do |rule_name, rule_definition|
           rule_definition.split(" ").any? do |rule_token|
-            unknown = !allowed_rule_tokens.include?(rule_token)
+            unknown = !allowed_rule_tokens.include?(rule_token) && !@grammar.tokens.is_numeric?(rule_token)
 
             unidentified_tokens << rule_token if unknown
 

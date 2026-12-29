@@ -92,6 +92,10 @@ class Magma
         def numeric_increment
           config['numeric_increment'] || Magma::Gnomon::Grammar::DEFAULT_NUMERIC_INCREMENT
         end
+
+        def counter_tokens
+          @counter_tokens ||= {}
+        end
       end
 
       def parser

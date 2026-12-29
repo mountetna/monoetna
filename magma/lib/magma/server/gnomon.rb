@@ -93,7 +93,7 @@ class GnomonController < Magma::Controller
 
     next_value = rule.next(@params[:identifier_root])
 
-    return success(next_value)
+    return success_json(value: next_value)
   rescue Magma::Gnomon::UnincrementableRuleError => e
     raise Etna::BadRequest, "Rule \"#{rule_name}\" is not incrementable."
   rescue Magma::Gnomon::UnrecognizedIdentifierError => e
