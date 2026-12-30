@@ -4,7 +4,9 @@ import { magmaPath } from 'etna-js/api/magma_api';
 import { Rule, RuleParent, RuleToken, Synonym, Token, TokenValue } from '../models';
 import { createLocalId } from './models';
 
-
+export const isCounterToken = (token:string) => /^\.(\d+)?n$/.test(token);
+export const isSepToken = (token:string) => token == 'SEP';
+export const isRuleToken = (token:string) => (!isCounterToken(token) && token[0] == '.');
 
 export interface MagmaToken {
     name: string
@@ -132,7 +134,3 @@ export async function fetchRulesFromMagma(projectName: string): Promise<ParsedRu
 
     return parseMagmaRulesResponse(res.config);
 }
-
-export const isCounterToken = token => /^\.(\d+)?n$/.test(token);
-export const isSepToken = token => token == 'SEP';
-export const isRuleToken = token => (!isCounterToken(token) && token[0] == '.');
