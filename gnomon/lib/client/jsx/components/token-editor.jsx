@@ -56,7 +56,7 @@ const CounterEditor = ({token, tokens, value, update, pos, seq, project_name}) =
         onClick={ () => {
           const pre = tokens.slice(0,pos).map( t => t.seq ).join('');
           json_post(magmaPath(`gnomon/${project_name}/increment/${token.label.replace('_counter','')}/${pre}`)).then(
-            value => update(pos, value)
+            ({value}) => update(pos, value)
           );
         }}
         size='small'

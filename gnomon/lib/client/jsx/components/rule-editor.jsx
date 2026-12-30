@@ -4,6 +4,8 @@ import { json_get, json_post } from 'etna-js/utils/fetch';
 import { capitalize, jsonFormat } from 'etna-js/utils/format';
 import { magmaPath } from 'etna-js/api/magma_api';
 
+import { isCounterToken, isSepToken, isRuleToken } from '../utils/rules';
+
 import {makeStyles, withStyles} from '@material-ui/core/styles';
 import Typography from '@material-ui/core/Typography';
 import Grid from '@material-ui/core/Grid';
@@ -356,11 +358,11 @@ export const RuleItem = ({name, onClick, className=''}) => {
   const classes = useTokenStyles();
 
   let tokenClass = classes.token;
-  if (name == '.n') {
+  if (isCounterToken(name)) {
     tokenClass = classes.counter;
-  } else if (name[0] == ".") {
+  } else if (isRuleToken(name)) {
     tokenClass = classes.rule;
-  } else if (name == 'SEP') {
+  } else if (isSepToken(name)) {
     tokenClass = classes.sep;
   }
   return <span onClick={onClick} className={ `${ classes.rule_item } ${ tokenClass } ${ className }` } >{name}</span>
@@ -417,8 +419,13 @@ const generate = (rule, state, prev=[]) => {
   const tokens = rule.split(/\s/);
 
   const results = tokens.map( token => {
-    if (token == '.n') return [1,2,3][Math.floor(Math.random() * 3)];
-    if (token[0] == '.') {
+    if (isCounterToken(token)) {
+      const num = [1,2,3][Math.floor(Math.random() * 3)];
+      if (token == '.n') return num;
+      const pads = parseInt(token.slice(1,token.length - 1));
+      return String(num).padStart(pads, "0");
+    }
+    if (isRuleToken(token)) {
       const parentRule = token.slice(1);
       if (!(parentRule in state.rules)) {
         throw new Error(`Bad parent rule ${parentRule}!`);
@@ -504,7 +511,6 @@ const RuleBuilder = ({state, update, open, setOpen, initialValues=['','']}) => {
   }
 
   const testRule = () => {
-    console.log({state});
     try {
       let message = 'E.g.'
       for (let count = 0; count < 3; count++) {
@@ -517,7 +523,7 @@ const RuleBuilder = ({state, update, open, setOpen, initialValues=['','']}) => {
   }
 
   return <Dialog open={open} onClose={() => setOpen(false)} aria-labelledby='form-dialog-title'>
-    <DialogTitle>Add a Rule</DialogTitle>
+    <DialogTitle>{initialValues[0] ? 'Update' : 'Add' } a Rule</DialogTitle>
     <DialogContent>
       <DialogContentText>
         A <b>rule</b> is a sequence of space-separated token or rule names.
@@ -544,12 +550,13 @@ const RuleBuilder = ({state, update, open, setOpen, initialValues=['','']}) => {
           items={ Object.keys(state.rules) }
           update={ (v) => updateRule( rule => [ ...rule, '.' + v ] ) }/>
         <AddTokenButton type='token' title="Add Token" items={ Object.keys(state.tokens) }
-          disabled={ rule[rule.length - 1] == '.n' }
+          disabled={ isCounterToken(rule[rule.length - 1]) }
           desc="A rule may contain any number of tokens, including SEP separator tokens"
           update={ (v) => updateRule( rule => [ ...rule, v ] ) }/>
-        <AddTokenButton disabled={ filteredRule(rule).length == 0 || rule[rule.length - 1] == '.n' } type='counter' title="Add Counter"
+        <AddTokenButton disabled={ filteredRule(rule).length == 0 || isCounterToken(rule[rule.length - 1]) } type='counter' title="Add Counter"
           desc="A rule may end with a single counter token"
-          update={ () => updateRule( rule => [ ...rule, '.n' ] ) }/>
+	  items={['counter', 'zero-padded counter']}
+	  update={ (v) => updateRule( rule => [ ...rule, v == 'counter' ? '.n' : '.3n' ] ) }/>
       </Grid>
       <Grid container alignItems='center' style={{ height: '50px' }}>
         { filteredRule(rule).length == 0 ? <Typography style={{color:'gray'}}>No rule</Typography> : filteredRule(rule).map(
@@ -581,7 +588,7 @@ const RuleBuilder = ({state, update, open, setOpen, initialValues=['','']}) => {
         Cancel
       </Button>
       <Button disabled={ !ruleName || !rule.length } onClick={handleAdd} color='primary'>
-        Add
+        {initialValues[0] ? 'Update' : 'Add' }
       </Button>
     </DialogActions>
   </Dialog>

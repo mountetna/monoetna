@@ -40,13 +40,13 @@ class Magma
       end
 
       def incrementable?
-        !!(raw.strip =~ /\.n$/)
+        !!(raw.strip =~ /\.(\d+)?n$/)
       end
 
       def illegal_increment_location?
-        return false unless raw =~ /\.n/
+        return false unless raw =~ /\.(\d+)?n/
 
-        !(raw.strip =~ /\.n$/)
+        (raw.strip =~ /\.(\d+)?n[^$]/)
       end
 
       def has_required_tokens?(decomposition)
@@ -97,7 +97,8 @@ class Magma
             end
 
             if @grammar.tokens.is_numeric?(token)
-              result << "#{@name}_counter"
+              result << @grammar.tokens.counter_name(@name, token)
+              @grammar.counter_tokens[ result.last ] = token
               next
             end
 
@@ -135,7 +136,11 @@ class Magma
           next_value = decomposition.last.last.to_i + 1
         end
 
-        next_value
+        if @grammar.tokens.is_padded_numeric?(@grammar.counter_tokens[ tokens.last ])
+          next_value = next_value.to_s.rjust( @grammar.tokens.padding(@grammar.counter_tokens[ tokens.last ]), "0") 
+        end
+
+        next_value.to_s
       end
 
       def valid?(identifier)
@@ -168,7 +173,11 @@ class Magma
 
         tokens.map do |token|
           if @grammar.tokens.is_numeric?(token)
-            "(\\d+)"
+            if @grammar.tokens.is_padded_numeric?(@grammar.counter_tokens[token])
+              "(\\d{#{@grammar.tokens.padding(@grammar.counter_tokens[token])}})"
+            else
+              "(\\d+)"
+            end
           else
             "(#{@grammar.tokens.values(token).join("|")})"
           end

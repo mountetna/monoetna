@@ -4,7 +4,9 @@ import { magmaPath } from 'etna-js/api/magma_api';
 import { Rule, RuleParent, RuleToken, Synonym, Token, TokenValue } from '../models';
 import { createLocalId } from './models';
 
-
+export const isCounterToken = (token:string) => /^\.(\d+)?n$/.test(token);
+export const isSepToken = (token:string) => token == 'SEP';
+export const isRuleToken = (token:string) => (!isCounterToken(token) && token[0] == '.');
 
 export interface MagmaToken {
     name: string
@@ -74,7 +76,7 @@ const parseMagmaRulesResponse = (res: MagmaRules): ParsedRules => {
             element_str.split(' ').forEach((el) => {
                 if (el.startsWith('.')) {
                     // it's a counter
-                    if (el[1] == 'n') { hasCounter = true; return; }
+                    if (isCounterToken(el)) { hasCounter = true; return; }
 
                     // it's a rule reference
                     // TODO: create RuleParents after all rules to validate parent exists

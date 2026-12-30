@@ -717,13 +717,17 @@ describe Magma::Gnomon::Grammar do
           },
           'rules' => {
             'first' => 'TOK .n SEP',
+            'second' => 'TOK .n .n',
           }
         }
 
         validator = validation_for(config)
 
         expect(validator.valid?).to eq(false)
-        expect(validator.errors).to eq(["Rule \"first\" can only use the numeric increment \".n\" at the end."])
+        expect(validator.errors).to eq([
+          "Rule \"first\" can only use the numeric increment \".n\" at the end.",
+          "Rule \"second\" can only use the numeric increment \".n\" at the end."
+        ])
       end
     end
 

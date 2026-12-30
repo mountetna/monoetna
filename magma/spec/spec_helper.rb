@@ -670,6 +670,13 @@ VALID_GRAMMAR_CONFIG={
         "C": "Civilian"
       }
     },
+    ATTACK: {
+      label: "Attack type",
+      values: {
+        "M": "Mauling",
+        "D": "Devouring"
+      }
+    },
     SEP: {
       label: "Separator",
       values: {
@@ -686,6 +693,7 @@ VALID_GRAMMAR_CONFIG={
     project: "PROJECT",
     labor: "LABOR",
     village: "PROJ SEP LAB SEP VILL .n",
+    attack: "PROJ SEP LAB SEP ATTACK .3n",
     victim: ".village SEP VICT .n"
   }
 }
