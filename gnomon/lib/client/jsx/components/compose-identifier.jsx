@@ -23,6 +23,7 @@ import Paper from '@material-ui/core/Paper';
 import { IdTreeTable, MatchingNamesTable } from './match-tables';
 import { Typography, Tooltip }from '@material-ui/core';
 
+import GnomonToolbar from './gnomon-toolbar';
 import {isAdmin} from 'etna-js/utils/janus';
 
 require('../../img/distort.svg');
@@ -299,7 +300,11 @@ const ComposeIdentifier = ({project_name, rule_name}) => {
   const dw = Math.max(40 * (seq.length+1), 400);
 
   return <Grid>
-    <ProjectHeader project_name={ project_name } className={classes.header}/>
+    <ProjectHeader project_name={ project_name } className={classes.header}>
+      <Grid item container style={{ width: 'auto', flex: '1 1 auto' }} justifyContent='flex-end'>
+        <GnomonToolbar project_name={project_name}/>
+      </Grid>
+    </ProjectHeader>
     <Grid container direction='row' className={classes.mainContent}>
       <Grid item container className={classes.composer}>
         <Grid item container alignItems='center' style={{ height: dh }}>

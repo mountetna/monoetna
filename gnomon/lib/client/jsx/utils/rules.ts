@@ -74,7 +74,7 @@ const parseMagmaRulesResponse = (res: MagmaRules): ParsedRules => {
             element_str.split(' ').forEach((el) => {
                 if (el.startsWith('.')) {
                     // it's a counter
-                    if (el[1] == 'n') { hasCounter = true; return; }
+                    if (isCounterToken(el)) { hasCounter = true; return; }
 
                     // it's a rule reference
                     // TODO: create RuleParents after all rules to validate parent exists
@@ -132,3 +132,7 @@ export async function fetchRulesFromMagma(projectName: string): Promise<ParsedRu
 
     return parseMagmaRulesResponse(res.config);
 }
+
+export const isCounterToken = token => /^\.(\d+)?n$/.test(token);
+export const isSepToken = token => token == 'SEP';
+export const isRuleToken = token => (!isCounterToken(token) && token[0] == '.');

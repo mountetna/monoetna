@@ -48,10 +48,7 @@ export function createSearchReplaceCriteriaFromGroups(state: NamesState, createN
 export async function fetchNextCounterValueFromMagma(projectName: string, ruleName: string, tokenPrefix: string): Promise<number> {
     const response = await json_post(magmaPath(`gnomon/${projectName}/increment/${ruleName}/${tokenPrefix}`));
 
-    if (Number.isInteger(Number(response))) {
-        return Number.parseInt(response);
-    }
-    throw new Error(`value "${response}" is not an integer`);
+    return response.value;
 }
 
 export function renderTokens(

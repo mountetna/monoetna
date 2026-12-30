@@ -29,6 +29,7 @@ export const selectRuleNamesHierarchicalListByPrimaryRuleName: (state: State) =>
                 if (!ruleName) {
                     break;
                 }
+		console.log({rules,ruleName});
                 const rule = rules.rules[ruleName];
 
                 orderedRuleNames.unshift(rule.name);
